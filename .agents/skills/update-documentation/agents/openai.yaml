@@ -1,0 +1,4 @@
+interface:
+  display_name: "Actualizar documentación de DBDrawer"
+  short_description: "Sincroniza las guías de DBDrawer con el código"
+  default_prompt: "Usa $update-documentation para revisar los cambios de DBDrawer y actualizar las guías afectadas."

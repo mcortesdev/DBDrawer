@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBDrawer</title>
+<link rel="icon" type="image/svg+xml" href="assets/dbdrawer.svg">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="vendor/editor.css">
+<script defer src="vendor/editor.js"></script>
+<script defer src="types.js"></script>
+<script defer src="parameters.js"></script>
+<script defer src="sql-editor.js"></script>
+<script defer src="layout.js"></script>
+<script defer src="groups.js"></script>
+<script defer src="shortcuts.js"></script>
+<script defer src="workspaces.js"></script>
+<script defer src="updates.js"></script>
+<script defer src="programs.js"></script>
+<script defer src="program-draw.js"></script>
+<script defer src="program-export.js"></script>
+<script defer src="image-export.js"></script>
+<script defer src="pdf-layout.js"></script>
+<script defer src="export-dialog.js"></script>
+<script defer src="main.js"></script>
+</head>
+<body>
+<section id="home" hidden>
+  <div class="space-window">
+    <div class="space-line">
+      <div id="homeLogo"><img src="assets/dbdrawer.svg" width="36" height="36" alt="">DBDrawer <small id="appVersion"></small></div>
+      <div class="space-line"><button id="checkUpdate">Buscar actualizaciones</button><span class="local-mode">Modo local</span></div>
+    </div>
+    <div id="updateNotice" hidden>
+      <div role="status"><strong id="updateTitle"></strong><small id="updateDetail"></small></div>
+      <button id="laterUpdate">Más tarde</button>
+      <button id="applyUpdate" class="primary">Actualizar</button>
+    </div>
+    <div class="space-line space-heading">
+      <h1 id="spaceTitle"></h1>
+      <div><button id="spaceOpen"></button><button class="primary" id="spaceNew"></button></div>
+    </div>
+    <p id="spaceDesc"></p>
+    <small id="spaceCaption"></small>
+    <div id="spaceList"></div>
+    <p id="spaceMessage" role="status"></p>
+    <div class="space-line space-footer">
+      <button id="spaceBack">← Todos los espacios</button>
+      <button id="spaceLoose">Abrir proyecto suelto</button>
+      <button id="spaceQuick">Nuevo proyecto suelto</button>
+      <button id="spaceRecover" hidden></button>
+      <button id="spaceReturn" hidden>Volver al editor →</button>
+    </div>
+  </div>
+</section>
+<main>
+  <aside>
+    <div class="brand" role="button" tabindex="0" title="Espacios de trabajo">
+      <img src="assets/dbdrawer.svg" width="28" height="28" alt="DBDrawer">
+    </div>
+  </aside>
+  <section id="panel">
+    <div class="project-info">
+      <button id="project" data-action="rename" title="Renombrar proyecto"></button>
+      <span id="saved" role="status">Sin guardar</span>
+    </div>
+    <div id="heading"></div>
+    <label class="search"><i data-icon="search"></i><input id="filter" placeholder="Buscar tabla..." autocomplete="off"><kbd>Ctrl F</kbd></label>
+    <div id="list"></div>
+    <footer></footer>
+  </section>
+  <section id="canvas">
+    <div id="world"><div id="groups"></div><svg id="edges"></svg><div id="cards"></div><svg id="preview"><path/></svg></div>
+    <div id="marquee" hidden></div>
+    <div id="zoom" class="dock" role="group" aria-label="Herramientas del lienzo"></div>
+    <svg id="map" viewBox="0 0 144 94" aria-label="Minimapa"></svg>
+    <div id="toast" role="status"></div>
+  </section>
+</main>
+<div id="menu" hidden></div>
+<dialog></dialog>
+<input hidden type="file" id="open" accept=".json">
+</body></html>

@@ -1,0 +1,21 @@
+---
+description: Mantener la documentación técnica sincronizada con cada cambio de DBDrawer
+alwaysApply: true
+---
+
+# Sincronización de documentación
+
+La tarea no termina hasta que `docs/` refleje el código modificado. En cada cambio revisa el impacto documental y actualiza los contratos afectados en la misma tarea. Si solo cambia formato, texto sin efecto funcional o archivos generados, verifica la vigencia y evita crear ruido.
+
+| Cambio | Revisar en `docs/` |
+|---|---|
+| Entrada, configuración o dependencias | `01-arquitectura/` y `06-desarrollo/` |
+| Acción, diálogo o evento | Módulo de `02-modulos/` y `04-rutas-api/rutas-web.md` |
+| Modelo o persistencia | `03-datos/` y módulo correspondiente |
+| Comando Tauri o capability | `04-rutas-api/rutas-api.md`, `03-datos/almacenamiento.md` |
+| Helper, exportador o integración | `05-servicios/overview.md` y módulo |
+| Pruebas o CI | `06-desarrollo/comandos.md` |
+
+Escribe en español y Markdown. Utiliza tablas, acciones o rutas con nombre y archivos clave. Cada módulo debe explicar cómo extenderlo. Actualiza los dos índices si cambia la lista de módulos. Verifica enlaces, evita secretos y documenta solo lo implementado.
+
+Sigue el mapeo completo y la lista de cierre de [update-documentation](../skills/update-documentation/SKILL.md).
