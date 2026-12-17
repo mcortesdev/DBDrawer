@@ -33,7 +33,7 @@ Registro de carpetas, apertura, copias y guardado.
 
 - **Ruta** Al iniciar o desde `#checkUpdate` en la pantalla de espacios.
 - **Handler** `initUpdates`, `check_update` e `install_update`.
-- **Modelo** Versión del paquete local y actualización disponible en memoria.
+- **Modelo** Versión del paquete local y actualización disponible en memoria. Las notas se pueden desplegar en el aviso y se muestran de nuevo antes de confirmar la instalación.
 - **Descripción** La consulta automática es silenciosa sin novedades o sin conexión. La búsqueda manual informa del resultado. «Más tarde» oculta el aviso. «Actualizar» pide confirmación, espera las escrituras y bloquea la instalación si hay problemas de guardado. La descarga muestra progreso cuando se conoce el tamaño. Durante la instalación se evita el cierre de la ventana. Ante un fallo se puede repetir la búsqueda.
 
 ## Flujo

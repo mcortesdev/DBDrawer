@@ -176,7 +176,13 @@ dialog:has(.settings-tabs){width:min(960px,94vw);padding:28px 32px}
 #homeLogo{font-size:23px;font-weight:650;letter-spacing:-.7px}
 #appVersion,#checkUpdate,#updateDetail{color:var(--muted);font-size:12px;letter-spacing:normal;font-weight:400}
 #checkUpdate:hover{color:var(--accent)}
-#updateNotice{display:flex;align-items:center;gap:8px;padding:14px 16px;margin-top:24px;border-radius:10px;border:1px solid #49435d;background:#24222e}
+#updateNotice{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px;margin-top:24px;border-radius:10px;border:1px solid #49435d;background:#24222e}
+#homeNotes{flex-basis:100%;min-width:0}
+.release-notes{font-size:13px;color:var(--accent)}
+dialog .release-notes{margin:12px 0 18px}
+.release-notes summary{cursor:pointer;font-weight:600;width:fit-content}
+.notes-body{margin-top:9px;padding:12px 15px;background:#131515;border:1px solid var(--line);border-radius:8px;color:#d3d9d7;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;max-height:min(28vh,240px);overflow:auto}
+.notes-body strong{color:#f1f3f2}
 #updateNotice>div{flex:1}
 #updateDetail:not(:empty){display:block;margin-top:4px}
 #laterUpdate{color:#d5d0e7}

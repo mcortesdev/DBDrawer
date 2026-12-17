@@ -8,6 +8,7 @@ No hay servidor web de aplicación ni router HTTP. La columna URI identifica sel
 |---|---|---|---|---|
 | clic / Enter / espacio | `.brand` | marca | Tauri | `showSpaces(activeFolder)` |
 | inicio / clic | `#checkUpdate` | Buscar actualizaciones | Tauri | `initUpdates → searchUpdates` |
+| desplegar | `#homeNotes / #settingsNotes` | Notas de la versión | Actualización disponible | `renderUpdates → releaseNotes` y control HTML `details` |
 | clic | `#applyUpdate / #laterUpdate` | Actualizar / Más tarde | Versión disponible | `modal → installVersion` o cierre del aviso |
 | clic | `#spaceOpen` | spaceOpen | raíz / carpeta | `chooseSpace / openFile` |
 | clic | `#spaceNew` | spaceNew | raíz / carpeta | `chooseSpace(name) / newProject` |

@@ -3,6 +3,7 @@
 ```text
 src/
   main.js, workspaces.js                coordinación y estado
+  updates.js                            avisos, notas e instalación
   layout.js, groups.js, types.js        reglas y geometría
   programs.js, parameters.js            objetos y firmas
   sql-editor.js, program-draw.js        edición y dependencias
@@ -10,11 +11,15 @@ src/
   image-export.js, pdf-layout.js        escena y paginación
 src-tauri/src/
   lib.rs, workspace.rs                  IPC y sistema operativo
+  updates.rs                            consulta e instalación firmada
 tools/
   editor.mjs, pdf.mjs, build-*.mjs      adaptadores y empaquetado
+  update-manifest.mjs                   versión, notas y paquetes firmados
 ```
 
 El proyecto usa funciones, cierres y estado de Tauri. Un helper de cálculo recibe entradas y devuelve datos. Una función coordinadora decide cuándo modificar estado, abrir UI o hacer E/S. No hay contenedor de servicios JavaScript.
+
+`releaseNotes` escapa el texto del manifiesto antes de dar formato a encabezados, viñetas y negritas. Los enlaces se muestran como texto. Leer las notas no requiere otra petición ni inicia la instalación.
 
 | Clase o unidad | Función concreta | Dependencia o efecto |
 |---|---|---|

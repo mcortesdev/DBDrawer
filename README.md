@@ -14,7 +14,7 @@ Desde la raíz del proyecto, con Rust y las herramientas de compilación de Taur
 
 Al abrir DBDrawer se consulta en segundo plano el último release público de GitHub. Desde el editor, abre **Configuración → Actualizaciones** para ver la versión instalada y pulsar **Buscar actualizaciones**. Si hay una versión superior, pulsa **Actualizar** y elige **Más tarde** o **Guardar e instalar**. Esta última opción guarda los ajustes pendientes antes de reiniciar.
 
-En **Espacios de trabajo** también puedes buscar actualizaciones y confirmar con **Instalar y reiniciar**. La aplicación verifica el paquete firmado antes de instalarlo. Si trabajas sin conexión, puedes seguir usando tus proyectos.
+En **Espacios de trabajo**, despliega **Notas de la versión** en el aviso para leer los cambios sin iniciar la descarga. También se muestran al confirmar con **Instalar y reiniciar** y en **Configuración → Actualizaciones**. Si la versión no incluye notas, puedes instalarla igualmente. La aplicación verifica el paquete firmado antes de instalarlo. Si trabajas sin conexión, puedes seguir usando tus proyectos.
 
 La primera versión que incluye este mecanismo requiere [instalación manual](https://github.com/mcortesdev/DBDrawer/releases/latest). La versión web no busca actualizaciones.
 

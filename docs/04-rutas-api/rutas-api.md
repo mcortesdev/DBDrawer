@@ -6,7 +6,7 @@ La frontera entre WebView y Rust es `window.__TAURI__.core.invoke`. `src-tauri/s
 
 | Comando | Entrada | Resultado |
 |---|---|---|
-| `check_update` | Sin argumentos | Versión superior o `null`. Guarda la actualización en `Available` y rechaza URLs fuera del directorio de descargas del repositorio. Tiempo límite de consulta de 12 segundos. |
+| `check_update` | Sin argumentos | Devuelve `{ version, notes }` para una versión superior o `null` si no hay actualización. `notes` proviene de `Update.body` y puede ser `null`. Guarda la actualización en `Available` y rechaza URLs fuera del directorio de descargas del repositorio. Tiempo límite de consulta de 12 segundos. |
 | `install_update` | `version` y canal `progress` | Consume la actualización comprobada si coincide la versión. Descarga con límite de 10 minutos. Envía 100 al finalizar la descarga, antes de verificar e instalar. En Windows el instalador relanza la app. En Linux y macOS Rust solicita el reinicio. |
 
 La interfaz no suministra la URL ni la firma. Si la instalación falla, hay que consultar de nuevo.

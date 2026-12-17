@@ -3,6 +3,7 @@ import { basename, join } from 'node:path'
 
 const { GITHUB_REF_NAME: tag, GITHUB_REPOSITORY: repo } = process.env
 const version = tag.split('/').at(-1).replace(/^v/i, '')
+const notes = readFileSync('release-notes.md', 'utf8').trim()
 const config = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8'))
 const files = readdirSync('installers', { recursive: true })
 const platforms = {}
@@ -35,4 +36,4 @@ include('.AppImage', ['linux-x86_64-appimage', 'linux-x86_64'])
 include('.deb', ['linux-x86_64-deb'])
 include('.app.tar.gz', ['darwin-x86_64', 'darwin-aarch64'])
 
-writeFileSync('latest.json', JSON.stringify({ version, platforms }, null, 2) + '\n')
+writeFileSync('latest.json', JSON.stringify({ version, notes, platforms }, null, 2) + '\n')

@@ -75,7 +75,9 @@ El trabajo `desktop` usa permisos de lectura, checkout@v7 sin persistir credenci
 
 El trabajo `release` espera a que termine con éxito toda la matriz. Descarga los artefactos `DBDrawer-*` de la misma ejecución con [download-artifact](https://github.com/actions/download-artifact) y comprueba que existan los cinco instaladores y el paquete de actualización de macOS, todos con contenido. Solo este trabajo solicita `contents: write`. Usa el token de GitHub Actions como `GH_TOKEN`.
 
-[gh release create](https://cli.github.com/manual/gh_release_create) verifica que el tag exista, adjunta los instaladores individuales y publica el release con notas automáticas y un título como **DBDrawer v0.1.0**. Usa un tag nuevo para cada versión. Volver a ejecutar el flujo para un release ya publicado no reemplaza sus archivos.
+El trabajo solicita las [notas automáticas de GitHub](https://docs.github.com/en/rest/releases/releases#generate-release-notes-content-for-a-release) para el tag y escribe el cuerpo en `release-notes.md` dentro del runner. El generador lo incluye en el campo `notes` de `latest.json`. [gh release create](https://cli.github.com/manual/gh_release_create) usa el mismo archivo con `--notes-file`, verifica el tag y adjunta los instaladores. Editar la descripción posteriormente en GitHub no cambia el manifiesto publicado.
+
+Usa un tag nuevo para cada versión. Volver a ejecutar el flujo para un release ya publicado no reemplaza sus archivos.
 
 El flujo no ejecuta pruebas de la aplicación. La firma de actualización de Tauri es independiente de Authenticode y de la notarización de Apple.
 

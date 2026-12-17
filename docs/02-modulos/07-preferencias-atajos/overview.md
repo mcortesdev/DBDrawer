@@ -33,7 +33,7 @@ Ajustes en la barra lateral o Ctrl + coma. Preferencias locales compartidas entr
 
 - **Ruta** Configuración → Actualizaciones → Buscar actualizaciones. Solo en escritorio.
 - **Handler** `bindUpdateSettings`, `searchUpdates`, `renderUpdates` e `installVersion` en `src/updates.js`.
-- **Modelo** Versión instalada, consulta en curso y último resultado en memoria, compartidos con [Espacios de trabajo](../01-espacios-proyectos/overview.md#14-actualizaciones-de-escritorio).
+- **Modelo** Versión instalada, consulta en curso y último resultado con notas en memoria, compartidos con [Espacios de trabajo](../01-espacios-proyectos/overview.md#14-actualizaciones-de-escritorio). El panel muestra las notas desplegadas por defecto, antes de pulsar «Actualizar».
 - **Descripción** La consulta muestra el resultado en el panel. Buscar o posponer conserva el formulario sin guardar. «Guardar e instalar» espera las escrituras, valida los atajos y guarda las preferencias antes de [instalar](../../04-rutas-api/rutas-api.md#actualizaciones). Si falla la validación o el guardado, se puede corregir sin cerrar Configuración.
 
 ## Cómo extender

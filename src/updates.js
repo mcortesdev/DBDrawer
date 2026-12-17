@@ -1,6 +1,14 @@
 let installingUpdate=false
 let updateSearch=null, updateResult=null, installedVersion=''
 
+// Solo se añade formato local después de escapar el texto remoto.
+function releaseNotes(notes){
+  return esc(notes?.trim()||'No se publicaron notas para esta versión.')
+    .replace(/^#{1,6} +(.+)$/gm,'<strong>$1</strong>')
+    .replace(/^[-*] +/gm,'• ')
+    .replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>')
+}
+
 function updateSettingsPanel(){
   return `<section id="settingsUpdates" hidden>
     <div class="update-app">
@@ -12,6 +20,10 @@ function updateSettingsPanel(){
       <strong id="settingsUpdateTitle"></strong>
       <p id="settingsUpdateDetail"></p>
     </div>
+    <details class="release-notes" id="settingsNotes" open hidden>
+      <summary>Notas de la versión</summary>
+      <div class="notes-body" tabindex="0"></div>
+    </details>
     <button type="button" class="primary" id="settingsApply" hidden>Actualizar</button>
     <div id="settingsConfirm" hidden>
       <p>Se guardará la configuración y DBDrawer se reiniciará tras instalar la actualización.</p>
@@ -26,7 +38,11 @@ function updateSettingsPanel(){
 
 function renderUpdates(){
   const busy=!!updateSearch
-  const {title,detail,version,showHome}=updateResult||{}
+  const {title,detail,version,notes,showHome}=updateResult||{}
+  const content=version?releaseNotes(notes):''
+  $('#homeNotes').hidden=!version
+  $('#homeNotes .notes-body').innerHTML=content
+  if(!version)$('#homeNotes').open=false
   const label=busy?'Buscando…':'Buscar actualizaciones'
   $('#checkUpdate').disabled=busy
   $('#checkUpdate').textContent=label
@@ -42,6 +58,9 @@ function renderUpdates(){
   $('#settingsUpdateTitle').textContent=busy?'Consultando GitHub…':title||'Actualizaciones de escritorio'
   $('#settingsUpdateDetail').textContent=busy?'':detail??'DBDrawer busca nuevas versiones al iniciar.'
   $('#settingsApply').hidden=!version
+  $('#settingsNotes').hidden=!version
+  $('#settingsNotes .notes-body').innerHTML=content
+  if(!version)$('#settingsNotes').open=true
   $('#settingsConfirm').hidden=true
   $('#settingsProgress').hidden=true
 }
@@ -53,8 +72,8 @@ async function searchUpdates(origin){
   updateSearch=invoke('check_update')
   renderUpdates()
   try{
-    const version=await updateSearch
-    if(version)updateResult={version,title:'DBDrawer '+version+' disponible',detail:'La aplicación se reiniciará al terminar.',showHome:true}
+    const update=await updateSearch
+    if(update)updateResult={version:update.version,notes:update.notes,title:'DBDrawer '+update.version+' disponible',detail:'La aplicación se reiniciará al terminar.',showHome:true}
     else if(origin)updateResult={title:'DBDrawer está al día',detail:'',showHome:origin==='home'}
   }catch{
     if(origin)updateResult={title:'No se pudo consultar GitHub',detail:'Comprueba tu conexión o inténtalo más tarde.',showHome:origin==='home'}
@@ -115,6 +134,7 @@ function initUpdates(){
   }
   $('#applyUpdate').onclick=()=>modal('Actualizar DBDrawer',
     '<p id="updateStatus">¿Descargar e instalar la versión '+esc(updateResult.version)+'? DBDrawer se cerrará y volverá a abrirse.</p>'+
+    '<div class="release-notes"><strong>Notas de la versión</strong><div class="notes-body" tabindex="0">'+releaseNotes(updateResult.notes)+'</div></div>'+
     '<progress id="updateProgress" max="100" hidden aria-label="Descarga de la actualización"></progress>',
     'Instalar y reiniciar',()=>installVersion($('#updateStatus'),$('#updateProgress')))
   $('#checkUpdate').onclick=()=>searchUpdates('home')

@@ -7,11 +7,17 @@ pub struct Available(Mutex<Option<Update>>);
 
 const SOURCE: &str = "https://github.com/mcortesdev/DBDrawer/releases/download/";
 
+#[derive(serde::Serialize)]
+pub struct UpdateInfo {
+    version: String,
+    notes: Option<String>,
+}
+
 #[tauri::command]
 pub async fn check_update(
     app: AppHandle,
     available: State<'_, Available>,
-) -> Result<Option<String>, String> {
+) -> Result<Option<UpdateInfo>, String> {
     let updater = app
         .updater_builder()
         .timeout(Duration::from_secs(12))
@@ -23,9 +29,12 @@ pub async fn check_update(
             return Err("Origen de actualización no permitido.".into());
         }
     }
-    let version = update.as_ref().map(|next| next.version.clone());
+    let info = update.as_ref().map(|next| UpdateInfo {
+        version: next.version.clone(),
+        notes: next.body.clone(),
+    });
     *available.0.lock().unwrap() = update;
-    Ok(version)
+    Ok(info)
 }
 
 #[tauri::command]

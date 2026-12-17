@@ -102,6 +102,13 @@ jobs:
           pattern: DBDrawer-*
           path: installers
 
+      - name: Generar las notas para GitHub y DBDrawer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            -f tag_name="$GITHUB_REF_NAME" --jq '.body' > release-notes.md
+
       - name: Preparar manifiesto de actualizaciones firmadas
         run: node tools/update-manifest.mjs
 
@@ -127,5 +134,5 @@ jobs:
             done
           done
           gh release create --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "DBDrawer $GITHUB_REF_NAME" --generate-notes \
+            --title "DBDrawer $GITHUB_REF_NAME" --notes-file release-notes.md \
             -- "$GITHUB_REF_NAME" "${files[@]}"
