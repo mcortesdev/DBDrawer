@@ -85,6 +85,8 @@ El trabajo `desktop` ejecuta las pruebas de Rust en cada sistema y compila en re
 | Linux x64 | ubuntu-24.04 | [dpkg-deb](../../tools/package-linux.sh) | DBDrawer-linux-amd64.deb |
 | macOS Intel y Apple Silicon | macos-latest | [lipo y pkgbuild](../../tools/package-macos.sh) | DBDrawer-macos-universal.pkg |
 
+En macOS, el script combina ambos ejecutables y comprueba el binario universal antes de firmar la aplicación. La ruta debe ir antes de `-verify_arch` porque `lipo` interpreta todos los argumentos siguientes como arquitecturas. Para repetir la comprobación sobre la aplicación instalada, ejecuta `lipo /Applications/DBDrawer.app/Contents/MacOS/DBDrawer -verify_arch arm64 x86_64`.
+
 El trabajo `release` requiere que las tres filas terminen bien. Solo él solicita escritura de contenido. Reúne los artefactos de la ejecución, prueba el contrato y el firmador, genera las notas con GitHub y prepara el [manifiesto](../../tools/native-update-manifest.mjs). El [firmador Rust](../../tools/signer/src/main.rs) comprueba su propia firma antes de generar `native-latest.json`. Se publica con los tres instaladores y las mismas notas mediante `gh release create --verify-tag`. Editar después la descripción en GitHub no cambia las notas firmadas.
 
 ## Firma de actualizaciones

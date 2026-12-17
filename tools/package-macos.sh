@@ -4,7 +4,7 @@ root=$(mktemp -d)
 app="$root/DBDrawer.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create target/{x86_64,aarch64}-apple-darwin/release/dbdrawer-native -output "$app/Contents/MacOS/DBDrawer"
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/DBDrawer"
+lipo "$app/Contents/MacOS/DBDrawer" -verify_arch arm64 x86_64
 cp src-tauri/icons/icon.icns native/assets/fonts/*.txt "$app/Contents/Resources/"
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
