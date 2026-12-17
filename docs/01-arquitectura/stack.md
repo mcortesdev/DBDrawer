@@ -16,43 +16,10 @@ El editor usa `ttf-parser` 0.25.1 (MIT o Apache-2.0) para medir los textos de la
 
 El [actualizador nativo](nativa.md#actualizaciones-nativas) usa reqwest 0.13.5 con TLS del sistema en un hilo de trabajo, semver 1.0.28 para comparar versiones, minisign-verify 0.3.2 para autenticar el manifiesto y sha2 0.11.3 para el instalador. El firmador de publicación fija minisign 0.10.0 en su [manifiesto](../../tools/signer/Cargo.toml) y tiene su propio [Cargo.lock](../../tools/signer/Cargo.lock). Esta versión admite claves cifradas por Tauri incluso cuando la contraseña está vacía.
 
-## Aplicación Tauri
+## Aplicación
 
-El [editor nativo](nativa.md) usa Rust 2024, egui y eframe. Sus dependencias se fijan en el Cargo.lock raíz. Las versiones siguientes corresponden a Tauri.
+Los instaladores incluyen la licencia de los logos de los motores como `Engines-LICENSE.txt` junto a los avisos de las fuentes.
 
-`src-tauri/Cargo.toml` declara rangos, `Cargo.lock` fija las versiones que usa `--locked`. El paquete `dbdrawer` y `tauri.conf.json` indican 0.1.0 para desarrollo local. La [versión del tag](../06-desarrollo/comandos.md#integración-continua) se aplica al paquete nativo. Rust usa edición 2024. La ventana `main` arranca a 1440 × 900, con mínimo 900 × 600.
+[Cargo.toml](../../native/Cargo.toml) declara las dependencias y [Cargo.lock](../../Cargo.lock) fija la resolución del workspace. eframe y egui crean la ventana y los controles. Serde lee y escribe JSON, rfd abre los selectores de archivos y tempfile prepara escrituras y descargas. resvg procesa los SVG, svg2pdf y pdf-writer producen PDF.
 
-| Paquete | Versión resuelta | Uso |
-|---|---|---|
-| tauri | 2.13.1 | Ventana, estado, IPC, directorios |
-| tauri-build | 2.8.1 | `build.rs` ejecuta `tauri_build::build` y pide a Cargo repetir el proceso al cambiar `icons/icon.ico` para actualizar el recurso de Windows |
-| tauri-plugin-opener | 2.7.3 | `open_export` abre archivo o directorio |
-| tauri-plugin-updater | 2.14.1 | Consulta GitHub Releases, compara versiones y verifica el paquete firmado antes de instalarlo |
-| rfd | 0.15.4 | Diálogos asíncronos de carpetas, apertura y guardado |
-| tempfile | 3.27.0 | `NamedTempFile` y pruebas con directorios aislados |
-| serde | 1.0.230 | Contratos Rust de entrada y salida |
-| serde_json | 1.0.157 | Registro, resumen de proyectos y cabecera de exportación |
-
-## Recursos de interfaz
-
-HTML, CSS, SVG, Canvas y JavaScript del WebView. `frontendDist` apunta a `../src`, `withGlobalTauri` habilita `window.__TAURI__` y `app.security.csp` vale `null`. No hay servidor frontend de desarrollo configurado. Los paquetes siguientes son dependencias de desarrollo de `package.json` y `package-lock.json`.
-
-| Paquete | Versión | Uso |
-|---|---|---|
-| esbuild | 0.25.12 | Genera los paquetes locales de editor y PDF |
-| monaco-editor | 0.52.2 | Edición, sugerencias y resaltado SQL |
-| sql-formatter | 15.6.10 | Formato del bloque o selección por dialecto |
-| pdfkit | 0.17.2 | Páginas, fuentes, recorte y escritura PDF |
-| svg-to-pdfkit | 0.1.8 | Dibuja la escena SVG en las páginas |
-| @fontsource/inter | 5.2.8 | Fuentes latinas 400 y 600 incrustadas |
-
-## Arranque y entorno
-
-| Nombre | Ámbito | Efecto |
-|---|---|---|
-| `RUSTUP_TOOLCHAIN=stable` | Workflow desktop | Selección de toolchain al empaquetar |
-| `TAURI_SIGNING_PRIVATE_KEY` y contraseña opcional `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | Paso de empaquetado en Actions | Firma de actualizaciones. Consulta la [configuración](../06-desarrollo/comandos.md#firma-de-actualizaciones). |
-| `matrix.platform`, `matrix.runner`, `matrix.args`, `matrix.files` | Contexto de Actions | Seleccionan SO, opciones y artefactos |
-| `window.__TAURI__` | WebView, no variable del sistema | Determina el uso de IPC frente al modo navegador |
-
-El arranque no requiere credenciales ni configuración de conexión. `tools/build-editor.mjs` y `tools/build-pdf.mjs` son los scripts de generación. Los avisos de terceros están en `src/vendor/` y `src/assets/engines/LICENSE`. Consulta [instalación](../06-desarrollo/instalacion.md).
+Los [logos de los motores](../../native/assets/engines) incluyen su [licencia](../../native/assets/engines/LICENSE). El [directorio de iconos](../../native/assets/icons) conserva el diseño SVG y las versiones PNG, ICO e ICNS de la aplicación. El PNG de 128 píxeles sirve para la ventana y Linux. Windows usa el ICO en el ejecutable y el instalador. La aplicación de macOS usa el ICNS.

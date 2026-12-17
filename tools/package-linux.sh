@@ -3,8 +3,9 @@ set -euo pipefail
 root=$(mktemp -d)
 mkdir -p "$root/DEBIAN" "$root/usr/share/applications"
 install -Dm755 target/release/dbdrawer-native "$root/usr/bin/dbdrawer-native"
-install -Dm644 src-tauri/icons/128x128.png "$root/usr/share/icons/hicolor/128x128/apps/dbdrawer-native.png"
+install -Dm644 native/assets/icons/128x128.png "$root/usr/share/icons/hicolor/128x128/apps/dbdrawer-native.png"
 install -Dm644 native/assets/fonts/*.txt -t "$root/usr/share/doc/dbdrawer-native"
+install -Dm644 native/assets/engines/LICENSE "$root/usr/share/doc/dbdrawer-native/Engines-LICENSE.txt"
 cat > "$root/DEBIAN/control" <<EOF
 Package: dbdrawer-native
 Version: $VERSION

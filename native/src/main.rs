@@ -32,8 +32,7 @@ fn tint(s: &str) -> Color32 {
 }
 fn main() -> eframe::Result {
     let icon =
-        eframe::icon_data::from_png_bytes(include_bytes!("../../src-tauri/icons/128x128.png"))
-            .unwrap();
+        eframe::icon_data::from_png_bytes(include_bytes!("../assets/icons/128x128.png")).unwrap();
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_icon(icon.clone())

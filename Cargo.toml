@@ -1,6 +1,5 @@
 [workspace]
 members = ["native"]
-exclude = ["src-tauri"]
 resolver = "3"
 
 [profile.release]

@@ -1,6 +1,6 @@
 ---
 name: update-documentation
-description: Revisa y actualiza la documentación de DBDrawer con cada cambio del proyecto. Úsala también al auditar las guías, añadir o retirar módulos y comprobar contratos entre la interfaz y Tauri.
+description: Sincroniza las guías de DBDrawer con el editor Rust, los recursos, el modelo, los exportadores, las pruebas y la publicación.
 ---
 
 # Mantener la documentación de DBDrawer
@@ -9,10 +9,10 @@ La tarea no termina si `docs/` no refleja el código. Documenta el comportamient
 
 ## Contratos compartidos
 
-- Clasifica los cambios de `src/main.js` por función y consumidores. Usa el mapa de abajo para elegir las guías que debes revisar.
+- Clasifica los cambios por función y consumidor. Consulta el mapa de archivos y la guía nativa.
 - Al modificar motores, contrasta catálogo, editor, validación, ejemplo y SQL generado.
 - Al modificar geometría, revisa lienzo, vista previa, SVG, PNG y PDF.
-- Sigue cada `invoke` hasta `generate_handler!` y el handler Rust. Verifica argumentos, permisos, respuestas y cancelación. Distingue la descarga web del guardado nativo, incluidos conflictos y notificaciones.
+- Sigue los eventos desde Drawer y Panel hasta el modelo, el sistema de archivos o el actualizador. Comprueba errores y cancelación.
 - Enlaza el documento que define cada contrato para evitar explicaciones duplicadas. En el cierre indica qué guías cambiaste o por qué siguen vigentes.
 
 ## Estructura
@@ -22,6 +22,7 @@ docs/
   README.md
   01-arquitectura/
     overview.md
+    nativa.md
     capas.md
     stack.md
   02-modulos/
@@ -51,8 +52,8 @@ docs/
 ## Lista de cierre por tarea
 
 - [ ] Inspecciona el diff y los archivos nuevos. Distingue cambios propios de modificaciones preexistentes.
-- [ ] Localiza las funciones afectadas y sus consumidores. Para exploración estructural usa codebase-memory y contrasta en fuente los huecos, `data-action`, `invoke` y callbacks.
-- [ ] Determina qué cambia en escritorio y en navegador, incluidas cancelación, errores y compatibilidad.
+- [ ] Localiza las funciones afectadas y sus consumidores. Para exploración estructural usa codebase-memory y contrasta en fuente los huecos, acciones, callbacks y canales.
+- [ ] Determina qué cambia en el editor y los instaladores, incluidas cancelación, errores y compatibilidad.
 - [ ] Actualiza el módulo y las capas transversales según las tablas siguientes. Conserva las rutas relativas.
 - [ ] Actualiza diagramas, tablas, capturas vigentes y pasos de reproducción afectados. No presentes una prueba simulada como integración nativa.
 - [ ] Revisa [índice técnico](../../../docs/README.md), [módulos](../../../docs/02-modulos/README.md) y [guía de uso](../../../README.md).
@@ -65,29 +66,15 @@ Las rutas de destino parten de `docs/`. M01 a M07 representan `02-modulos/NN-slu
 
 | Origen | Destino y alcance |
 |---|---|
-| `src/index.html`, `src/styles.css` | `01-arquitectura/overview.md` si cambia la composición, `04-rutas-api/rutas-web.md` para controles, módulo correspondiente para comportamiento |
-| `src/main.js` arranque, commit, restore, render, modal | `01-arquitectura/capas.md`, `05-servicios/overview.md`, `06-desarrollo/convenciones.md` |
-| `src/main.js` validate, replaceProject, example | `03-datos/modelos.md` y `03-datos/migraciones-seeders.md`, M01 y M02 |
-| `src/main.js` editTable, relation, addJunction, prune | M02, `03-datos/modelos.md`, M05 si cambia el DDL |
-| `src/main.js` draw, diagramEdges, eventos y selección | M03, M06, `04-rutas-api/rutas-web.md` |
-| `src/main.js` actions, settings, download, notifyExport | `04-rutas-api/rutas-web.md`, M07, M05 o M06 y `03-datos/almacenamiento.md` |
-| `src/workspaces.js` | M01, `03-datos/almacenamiento.md`, `04-rutas-api/rutas-api.md` y secuencias de guardado |
-| `src/types.js`, `src/assets/engines/` | M02, `03-datos/modelos.md`, `05-servicios/overview.md` y catálogo de motores |
-| `src/groups.js`, `src/layout.js` | M03, M06 y geometría en `05-servicios/overview.md` |
-| `src/programs.js`, `src/parameters.js` | M04, M05, `03-datos/modelos.md` y compatibilidad de firmas |
-| `src/sql-editor.js`, `tools/editor.mjs` | M04, `05-servicios/overview.md` y atajos en `06-desarrollo/comandos.md` |
-| `src/program-draw.js` | M03, M04, M05 y M06 por dependencias y flechas |
-| `src/export-dialog.js` | M05 y M06, `04-rutas-api/rutas-web.md`, política de selección compartida |
-| `src/program-export.js` | M05, `05-servicios/overview.md`, matriz de dialectos y exclusiones |
-| `src/image-export.js`, `src/pdf-layout.js`, `tools/pdf.mjs` | M06, `05-servicios/overview.md`, recorte, escala, límites y fuentes |
-| `src/shortcuts.js` | M07, `04-rutas-api/rutas-web.md` y `06-desarrollo/comandos.md` |
-| `src-tauri/src/main.rs`, `src-tauri/src/lib.rs` | `01-arquitectura/capas.md` y registro en `04-rutas-api/rutas-api.md` |
-| `src-tauri/src/workspace.rs` | M01 y salidas M05/M06, `03-datos/almacenamiento.md`, `04-rutas-api/rutas-api.md`, `05-servicios/overview.md` |
-| `src-tauri/tauri.conf.json`, `src-tauri/capabilities/*.json` | `01-arquitectura/stack.md`, `04-rutas-api/rutas-api.md` y rutas de almacenamiento |
-| `src-tauri/build.rs`, `Cargo.toml` y `Cargo.lock` de src-tauri | `01-arquitectura/stack.md` y `06-desarrollo/instalacion.md` |
-| `package.json`, `package-lock.json`, `tools/build-*.mjs` | `01-arquitectura/stack.md`, instalación y comandos de regeneración |
-| `tools/*.test.mjs`, pruebas Rust y `.github/workflows/desktop.yml` | `06-desarrollo/comandos.md` y requisitos en `06-desarrollo/instalacion.md` |
-| `docs/.gitignore`, `AGENTS.md` y esta skill | Revisar que las guías sean versionables, los índices y el mapeo sigan vigentes |
+| `native/src/main.rs`, `edit.rs`, `navigation.rs` | `01-arquitectura/nativa.md`, `04-rutas-api/rutas-web.md` y módulos afectados por cada acción |
+| `welcome.rs`, `storage.rs` | M01, M07, `03-datos/almacenamiento.md`, `04-rutas-api/rutas-api.md` |
+| `model.rs`, `engines.rs`, `native/tienda_online.dbdrawer` | M01 a M05 según el cambio, `03-datos/modelos.md` y `03-datos/migraciones-seeders.md` |
+| `diagram.rs`, `canvas.rs`, `toolbar.rs` | M02, M03, M04, M06 y geometría en la guía nativa |
+| `sql_editor.rs` | M04 y M05 |
+| `export.rs` | M05, M06, `05-servicios/overview.md` y destinos de archivo |
+| `settings.rs`, `updates.rs`, `native/update.pub` | M07, `05-servicios/overview.md` y firma en `06-desarrollo/comandos.md` |
+| `design.rs`, `icons.rs`, `native/assets/`, `native/build.rs` | `01-arquitectura/nativa.md`, `01-arquitectura/stack.md` y empaquetado si cambia un icono |
+| Pruebas, Cargo, `tools/`, `.github/workflows/desktop.yml` | `06-desarrollo/comandos.md`, `06-desarrollo/instalacion.md` y `01-arquitectura/stack.md` |
 
 ## Tipo de cambio → información necesaria
 
@@ -108,7 +95,7 @@ Las rutas de destino parten de `docs/`. M01 a M07 representan `02-modulos/NN-slu
 ```markdown
 ### N.M Nombre
 
-- **Ruta** nombre de acción → evento y selector o comando IPC
+- **Ruta** nombre de acción → evento y control o acción del sistema
 - **Handler** archivo y símbolo
 - **Modelo** entidad y campos pertinentes
 - **Descripción** Una oración con el comportamiento observable.

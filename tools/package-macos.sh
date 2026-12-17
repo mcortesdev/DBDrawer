@@ -5,7 +5,8 @@ app="$root/DBDrawer.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create target/{x86_64,aarch64}-apple-darwin/release/dbdrawer-native -output "$app/Contents/MacOS/DBDrawer"
 lipo "$app/Contents/MacOS/DBDrawer" -verify_arch arm64 x86_64
-cp src-tauri/icons/icon.icns native/assets/fonts/*.txt "$app/Contents/Resources/"
+cp native/assets/icons/icon.icns native/assets/fonts/*.txt "$app/Contents/Resources/"
+cp native/assets/engines/LICENSE "$app/Contents/Resources/Engines-LICENSE.txt"
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>

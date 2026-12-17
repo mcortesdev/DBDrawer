@@ -2,7 +2,7 @@
 
 ## Descripción y acceso
 
-Implementación paralela de los módulos del editor en Rust 2024 con eframe y egui 0.32.3 sobre OpenGL. La interfaz se dibuja en un único proceso sin JavaScript, WebView ni Tauri. Durante la compilación se reutilizan los archivos de iconos de `src-tauri/icons`. El workspace raíz contiene únicamente [native](../../native/Cargo.toml). El paquete Tauri conserva su manifiesto y bloqueo por separado.
+DBDrawer utiliza Rust 2024 con eframe y egui 0.32.3 sobre OpenGL. El workspace raíz contiene [el editor](../../native/Cargo.toml). Los [iconos](../../native/assets/icons) se comparten con los instaladores. El [firmador](../../tools/signer/Cargo.toml) se compila por separado.
 
 Desde la raíz, ejecutar `cargo run --locked --release`. Para probar sin tocar archivos reales, elegir **Ver ejemplo** en Espacios de trabajo. También se acepta una ruta de proyecto como primer argumento. El logo vuelve al inicio. La barra lateral abre los distintos editores y el botón de ayuda resume los gestos. Para un archivo existente, usar una copia antes de probar por el guardado automático.
 
@@ -27,7 +27,7 @@ Desde la raíz, ejecutar `cargo run --locked --release`. Para probar sin tocar a
 
 **Abrir proyecto** permite elegir un archivo directamente. **Nuevo proyecto** solicita un nombre y muestra seis tarjetas. El motor de Configuración aparece preseleccionado. El borde morado y la marca de verificación identifican la elección. Al pulsar **Crear proyecto** se valida el nombre y se abre un diagrama vacío. La carpeta activa se propone al guardar por primera vez. Elegir un motor en el diálogo no modifica la preferencia global. **Ver ejemplo** abre la tienda de PostgreSQL en memoria.
 
-Los [logos SVG](../../src/assets/engines) y su [licencia](../../src/assets/engines/LICENSE) se reutilizan de la interfaz anterior. Rust incorpora los SVG al compilar. Cada logo se rasteriza con resvg al primer uso y se conserva como textura de egui durante la sesión. Al incorporar un motor, añadir su recurso en `engines::svg` y verificar la selección y la visibilidad del logo.
+Los [logos SVG](../../native/assets/engines) y su [licencia](../../native/assets/engines/LICENSE) se distribuyen junto al código nativo. Rust incorpora los SVG al compilar. Cada logo se rasteriza con resvg al primer uso y se conserva como textura de egui durante la sesión. Al incorporar un motor, añadir su recurso en `engines::svg` y verificar la selección y la visibilidad del logo.
 
 ## Navegación y barra flotante
 

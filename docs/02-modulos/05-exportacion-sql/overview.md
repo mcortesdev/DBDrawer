@@ -1,62 +1,36 @@
-# Módulo 05 — Exportación SQL
+# 5. Exportación SQL
 
 ## Descripción
 
-Selección, DDL y diferencias por motor.
+Genera el esquema y las rutinas seleccionadas para el motor activo.
 
 ## Acceso
 
-Exportar → SQL o Ctrl + Shift + E. La selección SQL pertenece al diálogo y es independiente del diagrama. Usuario local, sin middleware HTTP. Consulta el [mapa de acciones](../../04-rutas-api/rutas-web.md).
+Exportar → SQL.
 
-### 5.1 Filtrar objetos
+### 5.1 Seleccionar objetos
 
-- **Ruta** `sql / data-format=sql` → selector de objetos
-- **Handler** `openExport, exportSections, exclusionReason`
-- **Modelo** `Set de IDs`
-- **Descripción** Los controles permiten selección total, por grupo, categoría o elemento. Inactivos, cuerpos vacíos o solo con comentarios y triggers sin tabla se excluyen. Sin sentencias se desactiva guardar.
+- **Ruta** Contenido → Tablas y Programación
+- **Handler** Export::selected y Export::render_preview
+- **Modelo** Copia filtrada del proyecto
+- **Descripción** La vista previa permite copiar el texto. Revisa el código de las rutinas si excluyes tablas, ya que sus cuerpos pueden seguir mencionándolas.
 
-### 5.2 Generar estructura
+### 5.2 Guardar el script
 
-- **Ruta** `refresh` → vista previa SQL
-- **Handler** `selectedSQL`
-- **Modelo** `Table, Column, Ref`
-- **Descripción** Emite tablas y PK. Solo incluye FK si ambos extremos se eligieron. SQLite las integra en CREATE TABLE y los demás motores usan ALTER TABLE. Las advertencias identifican claves omitidas y dependencias externas detectadas.
-
-### 5.3 Generar programas
-
-- **Ruta** `submit` → archivo .sql
-- **Handler** `orderedPrograms, exportPrograms, programBlock`
-- **Modelo** `Program`
-- **Descripción** Ordena las funciones llamadas directamente antes de sus consumidoras y después añade procedimientos y triggers. Una tabla de trigger puede existir en destino sin exportarse. El generador envuelve cuerpos y conserva bloques completos. No valida el dialecto ni ejecuta el resultado.
-
-## Flujo
-
-```mermaid
-sequenceDiagram
-  actor U as Persona
-  participant S as Selector
-  participant G as selectedSQL
-  U->>S: Cambiar selección
-  S->>G: Proyecto e IDs
-  G->>G: DDL y exportPrograms
-  G-->>S: content y warnings
-  U->>S: Confirmar
-  S->>S: download del mismo content
-```
+- **Ruta** Exportar → elegir destino
+- **Handler** sql y Export::save en export.rs
+- **Modelo** Tablas, claves, referencias y rutinas activas con cuerpo
+- **Descripción** Las relaciones 1:1 añaden UNIQUE. SQLite incluye las referencias en CREATE TABLE. Los otros motores las añaden después con ALTER TABLE. Las funciones preceden a los procedimientos y triggers.
 
 ## Cómo extender
 
-1. Ajusta tanto el DDL como las rutinas y sus delimitadores en `program-export.js`.
-2. Mantén `exclusionReason` compartida con el selector. Prueba dependencias omitidas, cuerpos con comentarios y delimitadores dentro del código.
-3. Ejecuta `node tools/program-export.test.mjs`. La suite comprueba cadenas y ejecuta triggers SQLite.
+1. Revisa el [flujo del editor](../../01-arquitectura/nativa.md#salidas-y-límites) y los archivos indicados.
+2. Añade casos de prueba por dialecto y compara el archivo con la vista previa.
+3. Ejecuta las [pruebas pertinentes](../../06-desarrollo/comandos.md).
 
 ## Archivos clave
 
 ```text
-src/export-dialog.js
-src/program-export.js
-src/parameters.js
-src/program-draw.js
-src/main.js
-tools/program-export.test.mjs
+native/src/export.rs
+native/src/model.rs
 ```

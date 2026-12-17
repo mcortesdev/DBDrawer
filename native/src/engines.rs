@@ -3,12 +3,12 @@ use super::*;
 // La clave del motor coincide con el valor guardado en los proyectos.
 fn svg(engine: &str) -> Option<&'static [u8]> {
     Some(match engine {
-        "PostgreSQL" => include_bytes!("../../src/assets/engines/postgresql.svg"),
-        "MySQL" => include_bytes!("../../src/assets/engines/mysql.svg"),
-        "MariaDB" => include_bytes!("../../src/assets/engines/mariadb.svg"),
-        "SQL Server" => include_bytes!("../../src/assets/engines/microsoftsqlserver.svg"),
-        "SQLite" => include_bytes!("../../src/assets/engines/sqlite.svg"),
-        "Supabase" => include_bytes!("../../src/assets/engines/supabase.svg"),
+        "PostgreSQL" => include_bytes!("../assets/engines/postgresql.svg"),
+        "MySQL" => include_bytes!("../assets/engines/mysql.svg"),
+        "MariaDB" => include_bytes!("../assets/engines/mariadb.svg"),
+        "SQL Server" => include_bytes!("../assets/engines/microsoftsqlserver.svg"),
+        "SQLite" => include_bytes!("../assets/engines/sqlite.svg"),
+        "Supabase" => include_bytes!("../assets/engines/supabase.svg"),
         _ => return None,
     })
 }

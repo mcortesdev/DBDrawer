@@ -3,8 +3,8 @@ Name "DBDrawer"
 OutFile "..\target\DBDrawer-windows-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\DBDrawer Native"
 RequestExecutionLevel user
-Icon "..\src-tauri\icons\icon.ico"
-UninstallIcon "..\src-tauri\icons\icon.ico"
+Icon "..\native\assets\icons\icon.ico"
+UninstallIcon "..\native\assets\icons\icon.ico"
 !define REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\DBDrawerNative"
 Page instfiles
 UninstPage uninstConfirm
@@ -30,6 +30,7 @@ Section
   installed:
   Delete "$INSTDIR\DBDrawer.old"
   File "..\native\assets\fonts\*.txt"
+  File /oname=Engines-LICENSE.txt "..\native\assets\engines\LICENSE"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortCut "$SMPROGRAMS\DBDrawer.lnk" "$INSTDIR\DBDrawer.exe"
   WriteRegStr HKCU "${REG}" "DisplayName" "DBDrawer Native"
@@ -39,6 +40,7 @@ Section
 SectionEnd
 
 Section "Uninstall"
+  Delete "$INSTDIR\Engines-LICENSE.txt"
   Delete "$INSTDIR\Inter-OFL.txt"
   Delete "$INSTDIR\JetBrainsMono-OFL.txt"
   Delete "$INSTDIR\Lucide-LICENSE.txt"

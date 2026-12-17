@@ -33,6 +33,15 @@ fn junction() {
         kind: "N:M".into(),
         ..Default::default()
     };
+    // Los proyectos antiguos podían guardar el enlace N:M directamente.
+    let mut legacy = p.clone();
+    legacy.refs.push(r.clone());
+    let migrated = Project::parse(&serde_json::to_string(&legacy).unwrap()).unwrap();
+    migrated.validate().unwrap();
+    assert_eq!(migrated.tables.len(), p.tables.len() + 1);
+    assert_eq!(migrated.refs.len(), p.refs.len() + 2);
+    assert!(migrated.refs.iter().all(|link| link.kind != "N:M"));
+
     p.connect(r.clone()).unwrap();
     p.validate().unwrap();
     assert_eq!(p.refs.len(), 7);

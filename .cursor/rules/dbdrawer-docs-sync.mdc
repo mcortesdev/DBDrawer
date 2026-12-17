@@ -7,9 +7,9 @@ alwaysApply: true
 
 Aplica [docs-sync](docs-sync.mdc) y la [skill de mantenimiento](../skills/update-documentation/SKILL.md). Antes de cerrar cada cambio, comprueba qué contratos cruzan archivos y sincroniza sus documentos.
 
-- `src/main.js` centraliza varios dominios. Mapea por función, no por el nombre del archivo.
+- Sigue las acciones de Drawer y Panel en `native/src/main.rs` y `edit.rs`.
 - Para un motor compara catálogos, editor, validadores, exportación y ejemplo.
 - Si cambia la geometría contrasta lienzo, SVG, PNG, vista previa y PDF.
-- Si cambia `invoke` contrasta payload, registro `generate_handler!`, permisos y cancelación.
-- Distingue el modo navegador del escritorio. Comprueba rutas del proyecto, descarga, conflictos y notificación según el cambio.
+- Contrasta los argumentos, resultados y errores de las operaciones del sistema.
+- Comprueba rutas del proyecto, descarga, conflictos y notificación según el cambio.
 - No uses el resumen del grafo como sustituto de inspeccionar llamadas dinámicas. No dupliques una explicación si basta enlazar el documento que mantiene el contrato.

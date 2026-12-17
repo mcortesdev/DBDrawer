@@ -17,17 +17,17 @@ Usa la skill local [`$update-documentation`](.agents/skills/update-documentation
 | Arranque, configuración, dependencias o compilación | `01-arquitectura/` y `06-desarrollo/` |
 | Acciones, diálogos, eventos o atajos | Módulo de `02-modulos/` y `04-rutas-api/rutas-web.md` |
 | Modelos, persistencia o compatibilidad | `03-datos/` y módulo correspondiente |
-| Comandos o permisos de Tauri | `04-rutas-api/rutas-api.md` y `03-datos/almacenamiento.md` |
+| Operaciones o permisos del sistema | `04-rutas-api/rutas-api.md` y `03-datos/almacenamiento.md` |
 | Servicios, exportadores o integraciones | `05-servicios/overview.md` y módulos consumidores |
 | Pruebas o integración continua | `06-desarrollo/comandos.md` y requisitos de instalación afectados |
 
 ### Comprobaciones de DBDrawer
 
-- En `src/main.js`, identifica el módulo por la función modificada y sus consumidores. Contrasta en el código las llamadas dinámicas, como `data-action`, `invoke` y callbacks.
+- Desde `native/src/main.rs` sigue cada acción de Drawer y Panel hasta su módulo. Contrasta los controles de egui, los atajos, los callbacks y los canales de eventos.
 - Si cambia un motor, revisa catálogos, editor, validadores, exportación SQL y ejemplo.
 - Si cambia la geometría, comprueba el lienzo, la vista previa y las salidas SVG, PNG y PDF.
-- Si cambia un comando de Tauri, compara argumentos y respuesta de `invoke` con el registro en `generate_handler!`, permisos, errores y cancelación.
-- Distingue escritorio y navegador al documentar rutas, descargas, conflictos de archivos y notificaciones.
+- Si cambia una operación del sistema, comprueba argumentos, permisos, resultados, errores y cancelación.
+- Distingue las plataformas al documentar rutas, descargas, conflictos de archivos y notificaciones.
 
 ### Antes de cerrar la tarea
 
