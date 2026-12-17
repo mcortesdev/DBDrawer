@@ -18,6 +18,8 @@ El [actualizador nativo](nativa.md#actualizaciones-nativas) usa reqwest 0.13.5 c
 
 ## Aplicación
 
+La [importación SQL](../02-modulos/08-importacion-sql/overview.md) usa sqlparser 0.53.0 con la característica std para tokenizar el texto y analizar las definiciones por dialecto.
+
 Los instaladores incluyen la licencia de los logos de los motores como `Engines-LICENSE.txt` junto a los avisos de las fuentes.
 
 [Cargo.toml](../../native/Cargo.toml) declara las dependencias y [Cargo.lock](../../Cargo.lock) fija la resolución del workspace. eframe y egui crean la ventana y los controles. Serde lee y escribe JSON, rfd abre los selectores de archivos y tempfile prepara escrituras y descargas. resvg procesa los SVG, svg2pdf y pdf-writer producen PDF.

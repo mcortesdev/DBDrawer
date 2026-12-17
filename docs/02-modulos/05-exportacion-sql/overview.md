@@ -20,7 +20,7 @@ Exportar → SQL.
 - **Ruta** Exportar → elegir destino
 - **Handler** sql y Export::save en export.rs
 - **Modelo** Tablas, claves, referencias y rutinas activas con cuerpo
-- **Descripción** Las relaciones 1:1 añaden UNIQUE. SQLite incluye las referencias en CREATE TABLE. Los otros motores las añaden después con ALTER TABLE. Las funciones preceden a los procedimientos y triggers.
+- **Descripción** MySQL y MariaDB conservan las etiquetas de ENUM con sus mayúsculas y comillas escapadas. Las restricciones UNIQUE compuestas conservan el orden de las columnas. MySQL y MariaDB generan también los índices ordinarios, el método de índice, AUTO_INCREMENT y las opciones de tabla de la [importación](../08-importacion-sql/overview.md). Se emite UNIQUE una sola vez si la columna se marcó como única o es el origen de una relación 1:1. SQLite incluye las referencias en CREATE TABLE. Los otros motores las añaden después con ALTER TABLE. Las funciones preceden a los procedimientos y triggers.
 
 ## Cómo extender
 

@@ -34,6 +34,7 @@ docs/
     05-exportacion-sql/overview.md
     06-exportacion-visual/overview.md
     07-preferencias-atajos/overview.md
+    08-importacion-sql/overview.md
   03-datos/
     modelos.md
     migraciones-seeders.md
@@ -62,11 +63,12 @@ docs/
 
 ## Archivo de código → documento
 
-Las rutas de destino parten de `docs/`. M01 a M07 representan `02-modulos/NN-slug/overview.md` según el árbol.
+Las rutas de destino parten de `docs/`. M01 a M08 representan `02-modulos/NN-slug/overview.md` según el árbol.
 
 | Origen | Destino y alcance |
 |---|---|
-| `native/src/main.rs`, `edit.rs`, `navigation.rs` | `01-arquitectura/nativa.md`, `04-rutas-api/rutas-web.md` y módulos afectados por cada acción |
+| `native/src/main.rs`, `edit.rs`, `navigation.rs`, `titlebar.rs` | `01-arquitectura/nativa.md`, `04-rutas-api/rutas-web.md` y módulos afectados por cada acción |
+| `import_sql.rs` | M08, M02, M05, `03-datos/modelos.md` y pruebas de lectura del SQL exportado |
 | `welcome.rs`, `storage.rs` | M01, M07, `03-datos/almacenamiento.md`, `04-rutas-api/rutas-api.md` |
 | `model.rs`, `engines.rs`, `native/tienda_online.dbdrawer` | M01 a M05 según el cambio, `03-datos/modelos.md` y `03-datos/migraciones-seeders.md` |
 | `diagram.rs`, `canvas.rs`, `toolbar.rs` | M02, M03, M04, M06 y geometría en la guía nativa |

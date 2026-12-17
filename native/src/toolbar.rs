@@ -136,6 +136,7 @@ impl Drawer {
                                 }
                             }
                             divider(ui);
+                            let previous_zoom = self.zoom;
                             if control(ui, Icon::Minus, "Alejar", side, false, self.zoom > 0.03) {
                                 self.zoom = (self.zoom / 1.15).max(0.03)
                             }
@@ -158,6 +159,9 @@ impl Drawer {
                             }
                             if control(ui, Icon::Plus, "Acercar", side, false, self.zoom < 3.) {
                                 self.zoom = (self.zoom * 1.15).min(3.)
+                            }
+                            if previous_zoom != self.zoom {
+                                self.pan *= self.zoom / previous_zoom;
                             }
                             if control(ui, Icon::Maximize, &self.shortcut_tip(6), side, false, true)
                             {

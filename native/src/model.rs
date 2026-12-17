@@ -43,6 +43,22 @@ pub struct Project {
     pub extra: Extra,
 }
 #[derive(Clone, Default, Serialize, Deserialize)]
+pub struct SqlIndex {
+    pub name: Option<String>,
+    pub columns: Vec<String>,
+    pub unique: bool,
+    pub method: Option<String>,
+}
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct TableOptions {
+    pub engine: Option<String>,
+    pub charset: Option<String>,
+    pub collation: Option<String>,
+    pub row_format: Option<String>,
+    pub next_id: Option<u64>,
+    pub primary_method: Option<String>,
+}
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Table {
     pub id: String,
     pub name: String,
@@ -52,6 +68,10 @@ pub struct Table {
     pub cols: Vec<Column>,
     #[serde(default)]
     pub junction: bool,
+    #[serde(default)]
+    pub indexes: Vec<SqlIndex>,
+    #[serde(default)]
+    pub storage: TableOptions,
     #[serde(flatten)]
     pub extra: Extra,
 }
@@ -62,6 +82,10 @@ pub struct Column {
     #[serde(rename = "type")]
     pub ty: String,
     pub pk: bool,
+    #[serde(default)]
+    pub auto_increment: bool,
+    #[serde(default)]
+    pub unique: bool,
     pub required: bool,
     #[serde(flatten)]
     pub extra: Extra,
@@ -110,6 +134,12 @@ pub struct Program {
     pub extra: Extra,
 }
 impl Column {
+    pub fn compatible_key(&self, other: &Column) -> bool {
+        let a = self.key_type();
+        let b = other.key_type();
+        let integer = |s: &str| s.eq_ignore_ascii_case("int") || s.eq_ignore_ascii_case("integer");
+        a.eq_ignore_ascii_case(b) || (integer(a) && integer(b))
+    }
     pub fn new(name: &str, ty: &str, pk: bool) -> Self {
         Self {
             id: uid(),
@@ -136,6 +166,9 @@ impl Table {
     pub fn simple(&self, c: &Column) -> bool {
         c.pk && self.cols.iter().filter(|c| c.pk).count() == 1
     }
+    pub fn candidate(&self, c: &Column) -> bool {
+        c.unique || self.simple(c)
+    }
 }
 fn valid(s: &str) -> bool {
     !s.is_empty()
@@ -143,7 +176,66 @@ fn valid(s: &str) -> bool {
             .enumerate()
             .all(|(i, b)| b == b'_' || b.is_ascii_alphabetic() || i > 0 && b.is_ascii_digit())
 }
-fn valid_type(s: &str) -> bool {
+// Solo se admiten literales entre comillas simples, sin expresiones ni comentarios.
+fn valid_enum(mut args: &str) -> bool {
+    loop {
+        let Some(mut text) = args.trim_start().strip_prefix('\'') else {
+            return false;
+        };
+        loop {
+            let Some(i) = text.find(['\'', '\\', '\0']) else {
+                return false;
+            };
+            text = &text[i..];
+            if text.starts_with("''") || text.starts_with("\\\\") {
+                text = &text[2..];
+                continue;
+            }
+            let Some(rest) = text.strip_prefix('\'') else {
+                return false;
+            };
+            let rest = rest.trim_start();
+            if rest.is_empty() {
+                return true;
+            }
+            let Some(next) = rest.strip_prefix(',') else {
+                return false;
+            };
+            args = next;
+            break;
+        }
+    }
+}
+fn valid_type(s: &str, engine: &str) -> bool {
+    if matches!(engine, "MySQL" | "MariaDB")
+        && s.get(..5).is_some_and(|v| v.eq_ignore_ascii_case("enum("))
+    {
+        return s[5..].strip_suffix(')').is_some_and(valid_enum);
+    }
+    let lower = s.to_ascii_lowercase();
+    let s = if let Some(base) = lower.strip_suffix(" unsigned") {
+        if !matches!(engine, "MySQL" | "MariaDB")
+            || !matches!(
+                base.split('(').next().unwrap_or(""),
+                "tinyint"
+                    | "smallint"
+                    | "mediumint"
+                    | "int"
+                    | "integer"
+                    | "bigint"
+                    | "decimal"
+                    | "numeric"
+                    | "float"
+                    | "double"
+                    | "real"
+            )
+        {
+            return false;
+        }
+        base
+    } else {
+        s
+    };
     let Some((name, rest)) = s.split_once('(') else {
         return valid(s) && !s.starts_with('_');
     };
@@ -203,10 +295,78 @@ impl Project {
             {
                 return Err("Revisa el nombre, el color y las columnas de la tabla.".into());
             }
+            let mysql = matches!(self.engine.as_str(), "MySQL" | "MariaDB");
+            let opts = &t.storage;
+            let method_ok =
+                |m: &Option<String>| matches!(m.as_deref(), None | Some("BTREE" | "HASH"));
+            if [&opts.engine, &opts.charset, &opts.collation]
+                .into_iter()
+                .flatten()
+                .any(|s| !valid(s))
+                || !matches!(
+                    opts.row_format.as_deref(),
+                    None | Some(
+                        "DEFAULT" | "DYNAMIC" | "FIXED" | "COMPRESSED" | "REDUNDANT" | "COMPACT"
+                    )
+                )
+                || !method_ok(&opts.primary_method)
+            {
+                return Err(format!(
+                    "Opciones de almacenamiento inválidas en {}.",
+                    t.name
+                ));
+            }
+            for idx in &t.indexes {
+                let mut seen = HashSet::new();
+                if idx.columns.is_empty()
+                    || !method_ok(&idx.method)
+                    || idx
+                        .name
+                        .as_ref()
+                        .is_some_and(|n| n.is_empty() || n.contains('\0'))
+                    || idx
+                        .columns
+                        .iter()
+                        .any(|id| !seen.insert(id) || !t.cols.iter().any(|c| &c.id == id))
+                {
+                    return Err(format!("Revisa las columnas del índice de {}.", t.name));
+                }
+            }
+            let mut auto = false;
             let mut fields = HashSet::new();
             for c in &t.cols {
                 register(&c.id)?;
-                if !valid(&c.name) || !fields.insert(c.name.to_lowercase()) || !valid_type(&c.ty) {
+                if c.auto_increment {
+                    if auto
+                        || !mysql
+                        || !matches!(
+                            c.ty.to_ascii_lowercase().split([' ', '(']).next(),
+                            Some(
+                                "tinyint"
+                                    | "smallint"
+                                    | "mediumint"
+                                    | "int"
+                                    | "integer"
+                                    | "bigint"
+                                    | "float"
+                                    | "double"
+                            )
+                        )
+                        || !(c.pk
+                            || c.unique
+                            || t.indexes.iter().any(|i| i.columns.first() == Some(&c.id)))
+                    {
+                        return Err(format!(
+                            "{} requiere un solo AUTO_INCREMENT numérico e indexado en MySQL o MariaDB.",
+                            t.name
+                        ));
+                    }
+                    auto = true;
+                }
+                if !valid(&c.name)
+                    || !fields.insert(c.name.to_lowercase())
+                    || !valid_type(&c.ty, &self.engine)
+                {
                     return Err(format!(
                         "Revisa el nombre y tipo de la columna {}.{}",
                         t.name, c.name
@@ -225,18 +385,20 @@ impl Project {
             }
             let (a, c) = self.column(&r.from).ok_or("Falta la columna de origen")?;
             let (b, d) = self.column(&r.to).ok_or("Falta la columna de destino")?;
-            if r.from == r.to || !b.simple(d) {
-                return Err("El destino debe ser otra columna con clave primaria simple.".into());
+            if r.from == r.to || !b.candidate(d) {
+                return Err(
+                    "El destino debe ser otra columna con clave primaria simple o UNIQUE.".into(),
+                );
             }
             if r.kind == "N:M" {
-                if !a.simple(c) {
+                if !a.simple(c) || !b.simple(d) {
                     return Err("N:M requiere dos claves primarias simples.".into());
                 }
                 continue;
             }
             if !matches!(r.kind.as_str(), "1:1" | "1:N")
                 || !linked.insert(&r.from)
-                || !c.key_type().eq_ignore_ascii_case(d.key_type())
+                || !c.compatible_key(d)
             {
                 return Err(
                     "Comprueba los tipos y que cada columna tenga una sola relación de salida."
@@ -373,6 +535,15 @@ impl Project {
         Ok(())
     }
     pub fn prune(&mut self) {
+        for t in &mut self.tables {
+            t.indexes.retain(|i| {
+                i.columns.iter().all(|id| {
+                    t.cols
+                        .iter()
+                        .any(|c| &c.id == id && (!i.unique || i.columns.len() > 1 || c.unique))
+                })
+            });
+        }
         let cols: HashSet<_> = self
             .tables
             .iter()

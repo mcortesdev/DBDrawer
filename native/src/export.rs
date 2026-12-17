@@ -658,16 +658,71 @@ fn sql(d: &Project) -> String {
             if c.pk {
                 keys.push(col.clone())
             }
-            let unique = d.refs.iter().any(|r| r.from == c.id && r.kind == "1:1");
+            let unique = (c.unique || d.refs.iter().any(|r| r.from == c.id && r.kind == "1:1"))
+                && !t
+                    .indexes
+                    .iter()
+                    .any(|i| i.unique && i.columns.len() == 1 && i.columns[0] == c.id);
             fields.push(format!(
-                "{col} {}{}{}",
+                "{col} {}{}{}{}",
                 c.ty,
                 if c.required || c.pk { " NOT NULL" } else { "" },
+                if mysql && c.auto_increment {
+                    " AUTO_INCREMENT"
+                } else {
+                    ""
+                },
                 if unique { " UNIQUE" } else { "" }
             ));
         }
         if !keys.is_empty() {
-            fields.push(format!("PRIMARY KEY ({})", keys.join(", ")))
+            let using = t
+                .storage
+                .primary_method
+                .as_ref()
+                .filter(|_| mysql)
+                .map(|m| format!(" USING {m}"))
+                .unwrap_or_default();
+            fields.push(format!("PRIMARY KEY ({}){using}", keys.join(", ")))
+        }
+        for idx in &t.indexes {
+            if !mysql && !idx.unique {
+                continue;
+            }
+            let columns = idx
+                .columns
+                .iter()
+                .filter_map(|id| t.cols.iter().find(|c| &c.id == id))
+                .map(|c| quote(&c.name))
+                .collect::<Vec<_>>();
+            if columns.len() != idx.columns.len() {
+                continue;
+            }
+            let name = idx.name.as_deref().map(|n| {
+                quote(&if mysql {
+                    n.replace('`', "``")
+                } else if ms {
+                    n.replace(']', "]]")
+                } else {
+                    n.replace('"', "\"\"")
+                })
+            });
+            let prefix = if mysql {
+                let key = if idx.unique { "UNIQUE KEY" } else { "KEY" };
+                let method = idx
+                    .method
+                    .as_ref()
+                    .map(|m| format!(" USING {m}"))
+                    .unwrap_or_default();
+                format!(
+                    "{key}{}{method}",
+                    name.map(|n| format!(" {n}")).unwrap_or_default()
+                )
+            } else {
+                name.map(|n| format!("CONSTRAINT {n} UNIQUE"))
+                    .unwrap_or("UNIQUE".into())
+            };
+            fields.push(format!("{prefix} ({})", columns.join(", ")));
         }
         for r in &d.refs {
             if let Some(c) = t.cols.iter().find(|c| c.id == r.from) {
@@ -686,9 +741,26 @@ fn sql(d: &Project) -> String {
                 }
             }
         }
+        let mut options = String::new();
+        if mysql {
+            let o = &t.storage;
+            for (key, value) in [
+                ("ENGINE", &o.engine),
+                ("DEFAULT CHARSET", &o.charset),
+                ("COLLATE", &o.collation),
+                ("ROW_FORMAT", &o.row_format),
+            ] {
+                if let Some(value) = value {
+                    let _ = write!(options, " {key}={value}");
+                }
+            }
+            if let Some(next) = o.next_id {
+                let _ = write!(options, " AUTO_INCREMENT={next}");
+            }
+        }
         let _ = writeln!(
             out,
-            "CREATE TABLE {name} (\n  {}\n);\n",
+            "CREATE TABLE {name} (\n  {}\n){options};\n",
             fields.join(",\n  ")
         );
     }
@@ -820,6 +892,99 @@ mod tests {
         );
     }
 
+    #[test]
+    fn mysql_view_and_enum_roundtrip() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("demo.sql");
+        for engine in ["MySQL", "MariaDB"] {
+            fs::write(&file, "CREATE TABLE test (id INT PRIMARY KEY, state ENUM('Yes','A, B','O''Neil','character varying('));
+                CREATE TABLE report (id INT);
+                DROP TABLE IF EXISTS `report`;
+                CREATE ALGORITHM=UNDEFINED DEFINER=`demo`@`localhost` SQL SECURITY DEFINER VIEW `report` AS SELECT id FROM test;
+                CREATE TABLE orders (item INT, FOREIGN KEY(item) REFERENCES test(id));").unwrap();
+            for _ in 0..2 {
+                let mut input = crate::import_sql::Import::new(engine);
+                input.file(&file).unwrap();
+                input.analyze();
+                assert_eq!(input.warning_count(), 0);
+                let db = input.finish().unwrap();
+                assert_eq!(db.tables.len(), 2);
+                assert_eq!(db.refs.len(), 1);
+                assert_eq!(
+                    db.tables[0].cols[1].ty,
+                    "enum('Yes','A, B','O''Neil','character varying(')"
+                );
+                fs::write(&file, sql(&db)).unwrap();
+            }
+        }
+    }
+    #[test]
+    fn mysql_storage_roundtrip() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("test.sql");
+        fs::write(&file,"CREATE TABLE demo (id int NOT NULL, code int, region int) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
+            ALTER TABLE demo ADD PRIMARY KEY(id) USING BTREE, ADD UNIQUE KEY u (code,region) USING BTREE, ADD KEY idx (region) USING BTREE;
+            ALTER TABLE demo MODIFY id int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=123;").unwrap();
+        let mut previous = None;
+        for _ in 0..2 {
+            let mut input = crate::import_sql::Import::new("MySQL");
+            input.file(&file).unwrap();
+            input.analyze();
+            assert_eq!(input.warning_count(), 0);
+            let db =
+                Project::parse(&serde_json::to_string(&input.finish().unwrap()).unwrap()).unwrap();
+            let out = sql(&db);
+            let counts = [
+                "CREATE TABLE",
+                "AUTO_INCREMENT",
+                "ROW_FORMAT=DYNAMIC",
+                "UNIQUE KEY",
+                "USING BTREE",
+                "FOREIGN KEY",
+                "ENGINE=InnoDB",
+                "COLLATE=utf8mb4_unicode_ci",
+                "DEFAULT CHARSET=utf8mb4",
+            ]
+            .map(|s| out.matches(s).count());
+            assert_eq!(counts, [1, 2, 1, 1, 3, 0, 1, 1, 1]);
+            assert!(out.contains("AUTO_INCREMENT=123"));
+            assert!(out.contains("UNIQUE KEY `u` USING BTREE (`code`, `region`)"));
+            if let Some(first) = previous {
+                assert!(first == out);
+            }
+            fs::write(&file, &out).unwrap();
+            previous = Some(out);
+        }
+    }
+    #[test]
+    fn export_unique_target() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("demo.sql");
+        fs::write(&file, "CREATE TABLE a (code INT UNSIGNED UNIQUE); CREATE TABLE b (item INT UNSIGNED, FOREIGN KEY(item) REFERENCES a(code));").unwrap();
+        for _ in 0..2 {
+            let mut input = crate::import_sql::Import::new("MySQL");
+            input.file(&file).unwrap();
+            input.analyze();
+            let db = input.finish().unwrap();
+            assert_eq!(db.refs.len(), 1);
+            assert!(db.tables[0].cols[0].unique);
+            assert_eq!(db.tables[0].cols[0].ty, "int unsigned");
+            fs::write(&file, sql(&db)).unwrap();
+        }
+    }
+    #[test]
+    fn import_exported_tables() {
+        let db = Project::parse(include_str!("../tienda_online.dbdrawer")).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("shop.sql");
+        fs::write(&file, sql(&db)).unwrap();
+        let mut input = crate::import_sql::Import::new(&db.engine);
+        input.file(&file).unwrap();
+        input.analyze();
+        let restored = input.finish().unwrap();
+        assert_eq!(restored.tables.len(), db.tables.len());
+        assert_eq!(restored.refs.len(), db.refs.len());
+    }
     #[test]
     fn example_exports() {
         let db = Project::parse(include_str!("../tienda_online.dbdrawer")).unwrap();

@@ -93,8 +93,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
-            -f tag_name="$GITHUB_REF_NAME" --jq '.body' > release-notes.md
+          if [[ -s "docs/releases/$VERSION.md" ]]; then
+            cp "docs/releases/$VERSION.md" release-notes.md
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+              -f tag_name="$GITHUB_REF_NAME" --jq '.body' > release-notes.md
+          fi
           node tools/native-update-manifest.mjs
       - name: Firmar y verificar el manifiesto
         env:

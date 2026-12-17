@@ -1,6 +1,59 @@
 use super::*;
 use std::collections::HashMap;
 pub const W: f32 = 238.;
+
+pub struct ViewTransition {
+    start: f64,
+    from: (f32, Vec2),
+    to: (f32, Vec2),
+}
+impl ViewTransition {
+    const DURATION: f64 = 0.36;
+
+    fn sample(&self, now: f64) -> (f32, Vec2) {
+        let t = ((now - self.start) / Self::DURATION).clamp(0., 1.) as f32;
+        if t >= 1. {
+            return self.to;
+        }
+        let ease = t * t * (3. - 2. * t);
+        let (z0, p0) = self.from;
+        let (z1, p1) = self.to;
+        // El zoom geométrico mantiene un ritmo uniforme entre escalas muy distintas.
+        let zoom = z0 * (z1 / z0).powf(ease);
+        let pan = egui::lerp(p0 / z0..=p1 / z1, ease) * zoom;
+        (zoom, pan)
+    }
+}
+
+fn wheel_input(input: &InputState, page: f32) -> (Vec2, f32) {
+    let mut pan = Vec2::ZERO;
+    let mut zoom = 0.;
+    // Los modificadores pertenecen al evento, aunque se suelte la tecla en el mismo fotograma.
+    for event in &input.events {
+        let Event::MouseWheel {
+            unit,
+            delta,
+            modifiers,
+        } = event
+        else {
+            continue;
+        };
+        let points = *delta
+            * match unit {
+                MouseWheelUnit::Point => 1.,
+                MouseWheelUnit::Line => 40.,
+                MouseWheelUnit::Page => page,
+            };
+        if modifiers.ctrl {
+            zoom += points.y + points.x;
+        } else if modifiers.shift {
+            pan.x += points.x + points.y;
+        } else {
+            pan += points;
+        }
+    }
+    (pan, zoom)
+}
 pub enum Drag {
     Pan,
     Move(Project),
@@ -48,8 +101,46 @@ pub fn label(p: Pos2, name: &str, size: f32, c: Color32) -> ShapeItem {
 pub fn heading(p: Pos2, name: &str, size: f32, c: Color32) -> ShapeItem {
     ShapeItem::Text(p, name.into(), size, c, Face::Heading)
 }
+#[derive(Default)]
+pub(crate) struct Focus<'a> {
+    pub(crate) tables: HashSet<&'a str>,
+    columns: HashSet<&'a str>,
+    links: HashSet<usize>,
+}
 impl Project {
+    pub(crate) fn focus(&self, selected: &HashSet<String>) -> Focus<'_> {
+        let mut focus = Focus::default();
+        if selected.is_empty() {
+            return focus;
+        }
+        let mut owner = HashMap::new();
+        for table in &self.tables {
+            if selected.contains(&table.id) {
+                focus.tables.insert(table.id.as_str());
+            }
+            for col in &table.cols {
+                owner.insert(col.id.as_str(), table.id.as_str());
+            }
+        }
+        // Solo la selección real expande el resaltado, nunca sus vecinos.
+        for (i, link) in self.refs.iter().enumerate() {
+            let (Some(&from), Some(&to)) =
+                (owner.get(link.from.as_str()), owner.get(link.to.as_str()))
+            else {
+                continue;
+            };
+            if selected.contains(from) || selected.contains(to) {
+                focus.tables.extend([from, to]);
+                focus.columns.extend([link.from.as_str(), link.to.as_str()]);
+                focus.links.insert(i);
+            }
+        }
+        focus
+    }
     pub fn scene(&self, types: bool, code: bool) -> Scene {
+        self.build_scene(types, code, &Focus::default())
+    }
+    fn build_scene(&self, types: bool, code: bool, focus: &Focus<'_>) -> Scene {
         use ShapeItem::*;
         let mut items = vec![];
         let mut cards = vec![];
@@ -88,6 +179,7 @@ impl Project {
             diagram::group(&mut items, area, g);
             groups.push((g.id.clone(), area));
         }
+        let mut highlighted = vec![];
         let leftmost = self
             .tables
             .iter()
@@ -139,7 +231,11 @@ impl Project {
             }
             let path = diagram::rounded(&points);
             if path.len() > 1 {
-                items.push(Relation(routes.len(), color));
+                if focus.links.contains(&i) {
+                    highlighted.push(Relation(routes.len(), MINT));
+                } else {
+                    items.push(Relation(routes.len(), color));
+                }
                 routes.push((i, path));
             }
         }
@@ -161,9 +257,19 @@ impl Project {
                 }
             }
         }
+        items.extend(highlighted);
         let foreign_keys: HashSet<_> = self.refs.iter().map(|r| &r.from).collect();
         for t in &self.tables {
-            diagram::table(&mut items, t, positions[&t.id], &foreign_keys, types);
+            let area = positions[&t.id];
+            diagram::table(&mut items, t, area, &foreign_keys, types, &focus.columns);
+            if !focus.tables.is_empty() && !focus.tables.contains(t.id.as_str()) {
+                items.push(Rect(
+                    area,
+                    11.,
+                    BG.gamma_multiply(0.51),
+                    Color32::TRANSPARENT,
+                ));
+            }
         }
         if code {
             for p in &self.programs {
@@ -193,6 +299,46 @@ pub fn markers(points: &[Pos2], kind: &str) -> [(Pos2, &'static str); 2] {
     ]
 }
 impl Scene {
+    // El centro es el de la tabla elegida, incluso si todos los vecinos quedan a un lado.
+    fn selection_view(
+        &self,
+        selected: &HashSet<String>,
+        focus: &Focus<'_>,
+        viewport: Rect,
+        map: Option<Rect>,
+    ) -> Option<(f32, Vec2)> {
+        let center = self
+            .cards
+            .iter()
+            .find(|(id, _)| selected.contains(id) && focus.tables.contains(id.as_str()))?
+            .1
+            .center();
+        let mut zoom = 1.15_f32;
+        let space = (viewport.size() * 0.5 - Vec2::splat(28.)).max(Vec2::splat(1.));
+        for (id, card) in &self.cards {
+            if !focus.tables.contains(id.as_str()) {
+                continue;
+            }
+            let extent = (card.center() - center).abs() + card.size() * 0.5;
+            zoom = zoom.min(space.x / extent.x).min(space.y / extent.y);
+            // Una tarjeta hacia abajo y a la derecha puede caber encima o a la izquierda del mapa.
+            let far = card.max - center;
+            if let Some(map) = map.filter(|_| far.x > 0. && far.y > 0.) {
+                let gap = map.min - viewport.center() - Vec2::splat(10.);
+                zoom = zoom.min((gap.x / far.x).max(gap.y / far.y));
+            }
+        }
+        for (id, points) in &self.routes {
+            if focus.links.contains(id) {
+                for p in points {
+                    let delta = (*p - center).abs();
+                    zoom = zoom.min(space.x / delta.x).min(space.y / delta.y);
+                }
+            }
+        }
+        let zoom = zoom.max(0.03);
+        Some((zoom, -center.to_vec2() * zoom))
+    }
     fn port(&self, p: Pos2, radius: f32) -> Option<&String> {
         self.ports
             .iter()
@@ -225,13 +371,40 @@ impl Drawer {
             .show(ctx, |ui| {
                 let (area, resp) =
                     ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
+                let previous_zoom = self.zoom;
                 self.floating_tools(ctx, area);
+                if self.zoom != previous_zoom || self.fit || resp.is_pointer_button_down_on() {
+                    self.transition = None;
+                }
                 let paint = ui.painter_at(area);
                 let mut viewport = area;
                 viewport.max.y -= 64.;
-                let scene = self.db.scene(self.prefs.types, self.show_code);
+                let focus = self.db.focus(&self.selected);
+                let focused = !focus.tables.is_empty();
+                let scene = self
+                    .db
+                    .build_scene(self.prefs.types, self.show_code, &focus);
                 let bounds = scene.bounds;
-                if self.fit {
+                let map = (self.prefs.mini && bounds.is_positive()).then(|| {
+                    Rect::from_min_size(
+                        area.max - vec2(151., 101. + toolbar::map_lift(area.width())),
+                        vec2(140., 90.),
+                    )
+                });
+                let target = if std::mem::take(&mut self.fit_selection) {
+                    scene.selection_view(&self.selected, &focus, viewport, map)
+                } else {
+                    None
+                };
+                let now = ui.input(|i| i.time);
+                if let Some(to) = target {
+                    self.fit = false;
+                    self.transition = Some(ViewTransition {
+                        start: now,
+                        from: (self.zoom, self.pan),
+                        to,
+                    });
+                } else if self.fit {
                     self.fit = false;
                     if bounds.is_positive() {
                         self.zoom = ((area.width() - 100.) / bounds.width())
@@ -243,12 +416,24 @@ impl Drawer {
                         self.zoom = 1.
                     }
                 }
+                if let Some(motion) = &self.transition {
+                    (self.zoom, self.pan) = motion.sample(now);
+                    if now - motion.start >= ViewTransition::DURATION {
+                        self.transition = None;
+                    } else {
+                        ctx.request_repaint();
+                    }
+                }
                 let mouse = resp
                     .hover_pos()
                     .or_else(|| resp.interact_pointer_pos())
                     .unwrap_or(viewport.center());
-                if resp.hovered() {
-                    let scroll = ui.input(|s| s.smooth_scroll_delta.y);
+                if resp.hovered() && self.panel.is_none() {
+                    let (shift, scroll) = ui.input(|s| wheel_input(s, viewport.height()));
+                    if shift != Vec2::ZERO || scroll != 0. {
+                        self.transition = None;
+                        self.pan += shift;
+                    }
                     if scroll != 0. {
                         let prev = self.zoom;
                         self.zoom =
@@ -388,7 +573,10 @@ impl Drawer {
                             let unit = z.max(0.65).max(length / 6000.);
                             paint.extend(Shape::dashed_line(
                                 &points,
-                                Stroke::new((1.65 * z).max(1.), *c),
+                                Stroke::new(
+                                    (1.65 * z).max(1.),
+                                    if focused { c.gamma_multiply(0.3) } else { *c },
+                                ),
                                 6. * unit,
                                 4. * unit,
                             ));
@@ -396,9 +584,17 @@ impl Drawer {
                         ShapeItem::Relation(index, c) => {
                             let (id, points) = &scene.routes[*index];
                             let hot = hovered == Some(*id);
-                            let color = if hot { ACCENT } else { *c };
+                            let related = focus.links.contains(id);
+                            let muted = focused && !hot && !related;
+                            let color = if hot {
+                                ACCENT
+                            } else if muted {
+                                c.gamma_multiply(0.24)
+                            } else {
+                                *c
+                            };
                             let pts: Vec<_> = points.iter().copied().map(view).collect();
-                            if hot {
+                            if hot || related {
                                 paint.add(Shape::line(
                                     pts.clone(),
                                     Stroke::new(8_f32, color.gamma_multiply(0.23)),
@@ -406,8 +602,14 @@ impl Drawer {
                             }
                             paint.add(Shape::line(
                                 pts,
-                                Stroke::new((1.8 * z).max(1.2) + if hot { 1. } else { 0. }, color),
+                                Stroke::new(
+                                    (1.8 * z).max(1.2) + if hot || related { 1. } else { 0. },
+                                    color,
+                                ),
                             ));
+                            if muted && z < 0.6 {
+                                continue;
+                            }
                             for (at, s) in markers(points, &self.db.refs[*id].kind) {
                                 let r = (9. * z).max(5.5);
                                 paint.circle(view(at), r, SURFACE, Stroke::new(1.25_f32, color));
@@ -438,11 +640,14 @@ impl Drawer {
                         .map(|(id, _)| id.clone())
                 };
                 for (id, r) in &scene.cards {
-                    if self.selected.contains(id) {
+                    let selected = self.selected.contains(id);
+                    if selected || focus.tables.contains(id.as_str()) {
+                        let ink = if selected { ACCENT } else { MINT };
+                        let radius = (9. * z).clamp(2., 10.) as u8;
                         paint.rect_stroke(
-                            to_rect(*r).expand(2.),
-                            8,
-                            Stroke::new(2_f32, ACCENT),
+                            to_rect(*r).expand(z.clamp(0.4, 2.)),
+                            radius,
+                            Stroke::new(if selected { 2.5_f32 } else { 1.5_f32 }, ink),
                             StrokeKind::Outside,
                         );
                     }
@@ -463,11 +668,7 @@ impl Drawer {
                         }
                     }
                 }
-                if self.prefs.mini && bounds.is_positive() {
-                    let map = Rect::from_min_size(
-                        area.max - vec2(151., 101. + toolbar::map_lift(area.width())),
-                        vec2(140., 90.),
-                    );
+                if let Some(map) = map {
                     paint.rect(
                         map,
                         8,
@@ -477,7 +678,7 @@ impl Drawer {
                     );
                     let ratio = (130. / bounds.width()).min(80. / bounds.height());
                     let mini = |p: Pos2| map.center() + (p - bounds.center()) * ratio;
-                    for (i, (_, r)) in scene.cards.iter().enumerate() {
+                    for (i, (id, r)) in scene.cards.iter().enumerate() {
                         let tint = if let Some(t) = self.db.tables.get(i) {
                             tint(&t.color)
                         } else {
@@ -486,7 +687,13 @@ impl Drawer {
                         paint.rect_filled(
                             Rect::from_min_max(mini(r.min), mini(r.max)),
                             1,
-                            SURFACE.lerp_to_gamma(tint, 0.57),
+                            if self.selected.contains(id) {
+                                ACCENT
+                            } else if focus.tables.contains(id.as_str()) {
+                                MINT
+                            } else {
+                                SURFACE.lerp_to_gamma(tint, if focused { 0.2 } else { 0.57 })
+                            },
                         );
                     }
                     paint.rect_stroke(
@@ -632,6 +839,148 @@ impl Drawer {
                 }
             });
     }
+}
+
+#[test]
+fn sidebar_animation_and_mouse_navigation() {
+    let ctx = Context::default();
+    design::install(&ctx);
+    let logo = ctx.load_texture("logo", ColorImage::filled([1, 1], TEXT), Default::default());
+    let mut app = Drawer::new(logo, Prefs::default());
+    app.load(
+        Project::parse(include_str!("../tienda_online.dbdrawer")).unwrap(),
+        None,
+    );
+    let cursor = pos2(330., 195.);
+    let render = |app: &mut Drawer, time: f64, mods: Option<Modifiers>| {
+        let mut events = vec![Event::PointerMoved(cursor)];
+        if let Some(modifiers) = mods {
+            events.push(Event::MouseWheel {
+                unit: MouseWheelUnit::Line,
+                delta: vec2(0., 1.),
+                modifiers,
+            });
+        }
+        let _ = ctx.run(
+            RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(900., 600.))),
+                time: Some(time),
+                events,
+                ..Default::default()
+            },
+            |ctx| app.canvas(ctx),
+        );
+    };
+    render(&mut app, 0., None);
+    app.selected.insert(app.db.tables[0].id.clone());
+    app.fit_selection = true;
+    let start = (app.zoom, app.pan);
+    render(&mut app, 1., None);
+    let end = app.transition.as_ref().unwrap().to;
+    assert!((app.pan - start.1).length() < 0.001);
+    render(&mut app, 1.18, None);
+    assert_ne!((app.zoom, app.pan), start);
+    assert_ne!((app.zoom, app.pan), end);
+    render(&mut app, 1.4, None);
+    assert_eq!((app.zoom, app.pan), end);
+    assert!(app.transition.is_none());
+    app.fit_selection = true;
+    render(&mut app, 2., None);
+    render(&mut app, 2.1, Some(Modifiers::NONE));
+    assert!(app.transition.is_none());
+    assert!((app.pan - end.1 - vec2(0., 40.)).length() < 0.001);
+    render(&mut app, 2.2, Some(Modifiers::SHIFT));
+    assert!((app.pan - end.1 - vec2(40., 40.)).length() < 0.001);
+    assert_eq!(app.zoom, end.0);
+    let world = |app: &Drawer| (cursor - pos2(450., 268.) - app.pan) / app.zoom;
+    let before = world(&app);
+    render(&mut app, 2.3, Some(Modifiers::CTRL));
+    assert!(app.zoom > end.0);
+    assert!((before - world(&app)).length() < 0.001);
+}
+
+#[test]
+fn sidebar_frames_direct_neighbors() {
+    let mut db = Project::parse(include_str!("../tienda_online.dbdrawer")).unwrap();
+    let selected = HashSet::from([db
+        .tables
+        .iter()
+        .find(|t| t.name == "pedidos")
+        .unwrap()
+        .id
+        .clone()]);
+    for t in &mut db.tables {
+        (t.x, t.y) = match t.name.as_str() {
+            "pedidos" => (-200., -100.),
+            "clientes" => (600., 320.),
+            "detalle_pedido" => (-600., -260.),
+            _ => (90000., 90000.),
+        };
+    }
+    let viewport = Rect::from_min_size(pos2(345., 78.), vec2(900., 540.));
+    let map = Rect::from_min_size(viewport.max - vec2(151., 100.), vec2(140., 90.));
+    for isolated in [false, true] {
+        if isolated {
+            db.refs.clear();
+        }
+        let focus = db.focus(&selected);
+        let scene = db.build_scene(true, true, &focus);
+        let (z, pan) = scene
+            .selection_view(&selected, &focus, viewport, Some(map))
+            .unwrap();
+        assert!(z > 0.15);
+        if isolated {
+            assert_eq!(z, 1.15);
+        }
+        let view = |p: Pos2| viewport.center() + pan + p.to_vec2() * z;
+        for (id, card) in &scene.cards {
+            if selected.contains(id) {
+                assert!(view(card.center()).distance(viewport.center()) < 0.01);
+            }
+            if focus.tables.contains(id.as_str()) {
+                let screen = Rect::from_min_max(view(card.min), view(card.max));
+                assert!(viewport.contains_rect(screen));
+                assert!(!map.intersects(screen));
+            }
+        }
+    }
+}
+
+#[test]
+fn selection_highlights_only_direct_links() {
+    let db = Project::parse(include_str!("../tienda_online.dbdrawer")).unwrap();
+    let id = |name: &str| {
+        db.tables
+            .iter()
+            .find(|t| t.name == name)
+            .unwrap()
+            .id
+            .as_str()
+    };
+    let mut selected = HashSet::from([id("pedidos").to_owned()]);
+    let focus = db.focus(&selected);
+    assert_eq!(
+        focus.tables,
+        HashSet::from([id("pedidos"), id("clientes"), id("detalle_pedido")])
+    );
+    assert_eq!(focus.links, HashSet::from([0, 2]));
+    assert_eq!(focus.columns.len(), 4);
+    assert!(!focus.columns.contains(db.refs[1].from.as_str()));
+    let normal = db.scene(true, true);
+    let lit = db.build_scene(true, true, &focus);
+    assert_eq!(lit.cards, normal.cards);
+    assert_eq!(lit.ports, normal.ports);
+    assert_eq!(lit.routes, normal.routes);
+    let stripes = |s: &Scene| {
+        s.items.iter().filter(|item|matches!(item,ShapeItem::Rect(r,_,c,_) if r.width()==4. && (*c==MINT || *c==GOLD))).count()
+    };
+    assert_eq!(stripes(&lit), 4);
+    assert_eq!(stripes(&normal), 0);
+    assert_eq!(selected.len(), 1);
+    selected.insert(id("productos").to_owned());
+    assert_eq!(db.focus(&selected).links, HashSet::from([0, 2, 3, 4]));
+    selected.clear();
+    assert!(db.focus(&selected).tables.is_empty());
 }
 
 #[test]

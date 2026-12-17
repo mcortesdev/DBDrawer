@@ -12,6 +12,20 @@ Editor de escritorio para diseñar esquemas de bases de datos. Trabaja con archi
 
 Los motores disponibles son PostgreSQL, MySQL, MariaDB, SQLite, SQL Server y Supabase. En **Configuración** puedes cambiar el motor predeterminado, el lienzo y los atajos.
 
+## Navegar por el lienzo
+
+Pulsa una tabla en el panel lateral para centrarla y ver sus conexiones directas con una transición suave. Usa la rueda para desplazarte en vertical, **Shift + rueda** para moverte en horizontal y **Ctrl + rueda** para acercar o alejar la vista sobre el cursor.
+
+## Archivos y pestañas
+
+En **Archivos** puedes elegir una carpeta, filtrar sus diagramas y abrirlos en pestañas. Pulsa el logo para volver al inicio sin cerrarlas. El punto dorado indica cambios pendientes. Al guardar por primera vez se propone la carpeta de trabajo o la primera carpeta reciente disponible.
+
+## Importar desde SQL
+
+Pulsa **Importar SQL** en la barra superior, selecciona el motor y pega el texto o abre un archivo `.sql`. Pulsa **Analizar SQL** para revisar las tablas, las relaciones y las advertencias. **Crear diagrama** abre otra pestaña. En MySQL y MariaDB se conservan los autoincrementos, los índices, las claves únicas compuestas y las opciones de almacenamiento compatibles. Guarda el resultado como `.dbdrawer`.
+
+Consulta el [ejemplo y los límites del importador](docs/02-modulos/08-importacion-sql/overview.md). El archivo SQL original se conserva.
+
 ## Actualizaciones
 
 La aplicación busca versiones al iniciar. En **Configuración → Actualizaciones** puedes consultar las notas y elegir **Instalar y reiniciar**. Si usas la versión 1, instala la edición nativa manualmente y revisa la [compatibilidad de los archivos](docs/03-datos/migraciones-seeders.md).

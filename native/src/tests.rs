@@ -103,3 +103,42 @@ fn large_diagram() {
         )
     }
 }
+
+#[test]
+fn tabs_keep_files_and_history() {
+    use super::*;
+    let ctx = Context::default();
+    let logo = ctx.load_texture("logo", ColorImage::filled([1, 1], TEXT), Default::default());
+    let dir = tempfile::tempdir().unwrap();
+    let second = tempfile::tempdir().unwrap();
+    let path = second.path().join("shop.dbdrawer");
+    fs::write(&path, include_str!("../tienda_online.dbdrawer")).unwrap();
+    fs::write(second.path().join("other.sql"), "").unwrap();
+    let mut prefs = Prefs::default();
+    prefs.folders = vec![dir.path().join("missing"), dir.path().to_owned()];
+    let mut app = Drawer::new(logo, prefs);
+    app.load(Project::new("first", "MySQL"), None);
+    assert_eq!(app.project_dir(), Some(dir.path()));
+    let old = app.db.clone();
+    app.db.name = "edited".into();
+    app.commit(old);
+    app.zoom = 1.4;
+    app.open(path.clone()).unwrap();
+    assert_eq!(app.project_dir(), Some(second.path()));
+    assert!(app.past.is_empty() && !app.changed && app.unsaved());
+    app.refresh_files();
+    assert_eq!(app.projects, vec![path.clone()]);
+    app.switch_tab(0);
+    assert_eq!(app.zoom, 1.4);
+    assert_eq!(app.db.name, "edited");
+    app.history(false);
+    assert_eq!(app.db.name, "first");
+    app.open(path).unwrap();
+    assert_eq!(app.tabs.len(), 2);
+    assert_eq!(app.active, 1);
+    app.close_tab();
+    assert_eq!(app.active, 0);
+    assert!(app.changed && app.source.is_none());
+    app.close_tab();
+    assert!(app.home && app.tabs.is_empty() && !app.unsaved());
+}

@@ -4,10 +4,12 @@ mod edit;
 mod engines;
 mod export;
 mod icons;
+mod import_sql;
 mod model;
 mod navigation;
 mod settings;
 mod storage;
+mod titlebar;
 mod toolbar;
 mod updates;
 mod welcome;
@@ -36,12 +38,13 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_icon(icon.clone())
+            .with_decorations(false)
             .with_inner_size([1440., 900.])
             .with_min_inner_size([900., 600.]),
         ..Default::default()
     };
     eframe::run_native(
-        "DBDrawer · Native",
+        "DBDrawer",
         options,
         Box::new(move |cc| {
             let ctx = &cc.egui_ctx;
@@ -70,6 +73,9 @@ struct Drawer {
     welcome_filter: String,
     prefs: Prefs,
     home: bool,
+    tabs: Vec<storage::Tab>,
+    active: usize,
+    directory: Option<PathBuf>,
     db: Project,
     folder: Option<PathBuf>,
     projects: Vec<PathBuf>,
@@ -87,6 +93,8 @@ struct Drawer {
     pan: Vec2,
     drag: Option<Drag>,
     fit: bool,
+    fit_selection: bool,
+    transition: Option<canvas::ViewTransition>,
     hand: bool,
     exit: bool,
     show_code: bool,
@@ -100,6 +108,9 @@ impl Drawer {
             welcome_filter: String::new(),
             prefs,
             home: true,
+            tabs: vec![],
+            active: 0,
+            directory: None,
             db: Project::default(),
             folder: None,
             projects: vec![],
@@ -117,6 +128,8 @@ impl Drawer {
             pan: Vec2::ZERO,
             drag: None,
             fit: true,
+            fit_selection: false,
+            transition: None,
             hand: false,
             exit: false,
             show_code: true,
@@ -144,13 +157,7 @@ impl Drawer {
             7 => self.sidebar = !self.sidebar,
             8 | 9 => self.history(i == 9),
             10 => self.panel = Some(Panel::Export(export::Export::default())),
-            11 => {
-                if self.changed {
-                    self.message = "Guarda el proyecto antes de crear otro.".into()
-                } else {
-                    self.panel = Some(Panel::New("mi_base".into(), self.prefs.engine.clone()))
-                }
-            }
+            11 => self.panel = Some(Panel::New("mi_base".into(), self.prefs.engine.clone())),
             _ => {}
         }
     }
@@ -169,12 +176,13 @@ impl eframe::App for Drawer {
             self.updates.blocking(ctx);
             return;
         }
+        self.titlebar(ctx);
         if self.panel.is_none() && self.updates.notice(ctx) {
             self.open_updates(ctx);
         }
-        if ctx.input(|i| i.viewport().close_requested()) && self.changed && !self.exit {
+        if ctx.input(|i| i.viewport().close_requested()) && self.unsaved() && !self.exit {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
-            self.panel = Some(Panel::Exit);
+            self.panel = Some(Panel::Exit(true));
         }
         if !self.home && self.panel.is_none() && !ctx.wants_keyboard_input() {
             for i in 0..SHORTCUTS.len() {
@@ -226,6 +234,7 @@ impl eframe::App for Drawer {
             self.canvas(ctx);
         }
         self.dialog(ctx);
+        titlebar::resize(ctx);
     }
 }
 mod sql_editor;

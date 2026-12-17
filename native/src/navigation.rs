@@ -148,22 +148,6 @@ impl Drawer {
                 ui.vertical_centered(|ui| {
                     ui.spacing_mut().item_spacing.y =
                         if ui.available_height() < 635. { 2. } else { 6. };
-                    if ui
-                        .add(Button::image((self.logo.id(), vec2(33., 33.))).frame(false))
-                        .on_hover_text("Espacios de trabajo")
-                        .clicked()
-                    {
-                        if self.changed {
-                            self.message = "Guarda el proyecto antes de salir.".into()
-                        } else {
-                            self.home = true;
-                            self.welcome_filter.clear();
-                            if let Some(path) = self.folder.clone() {
-                                self.browse(path)
-                            }
-                        }
-                    }
-                    ui.separator();
                     for (label, icon, i) in [
                         ("Nuevo", Icon::Plus, 11),
                         ("Abrir", Icon::FolderOpen, 1),
@@ -178,6 +162,7 @@ impl Drawer {
                         ("Tablas", Icon::Table2),
                         ("Enlaces", Icon::Workflow),
                         ("Código", Icon::CodeXml),
+                        ("Archivos", Icon::Layers),
                     ]
                     .into_iter()
                     .enumerate()
@@ -186,7 +171,12 @@ impl Drawer {
                         let tip = if active {
                             "Ocultar panel"
                         } else {
-                            ["Tablas", "Relaciones", "Programación"][i]
+                            [
+                                "Tablas",
+                                "Relaciones",
+                                "Programación",
+                                "Archivos del proyecto",
+                            ][i]
                         };
                         if nav(ui, icon, label, active, tip).clicked() {
                             if i != self.section {
@@ -194,6 +184,9 @@ impl Drawer {
                             }
                             self.section = i;
                             self.sidebar = !active;
+                            if i == 3 && !active {
+                                self.refresh_files();
+                            }
                         }
                     }
                     ui.separator();
@@ -230,6 +223,10 @@ impl Drawer {
                 ui.add_space(7.);
                 ui.separator();
                 ui.add_space(4.);
+                if self.section == 3 {
+                    self.files_panel(ui);
+                    return;
+                }
                 let counts = [
                     self.db.tables.len(),
                     self.db.refs.len(),
@@ -351,6 +348,92 @@ impl Drawer {
                     });
             });
     }
+    fn files_panel(&mut self, ui: &mut Ui) {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Archivos").font(semibold(16.)));
+            badge(ui, &self.projects.len().to_string(), ACCENT);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if button(ui, Icon::Refresh, "Actualizar lista") {
+                    self.refresh_files();
+                }
+                if button(ui, Icon::FolderOpen, "Abrir otra carpeta") {
+                    if let Some(path) = rfd::FileDialog::new().pick_folder() {
+                        self.browse(path.clone());
+                        if self.folder.as_ref() == Some(&path) {
+                            self.directory = Some(path);
+                            self.filter.clear();
+                            self.refresh_files();
+                        }
+                    }
+                }
+            });
+        });
+        if let Some(dir) = self.project_dir() {
+            ui.add(
+                Label::new(
+                    RichText::new(dir.display().to_string())
+                        .small()
+                        .color(MUTED),
+                )
+                .truncate(),
+            )
+            .on_hover_text(dir.display().to_string());
+        } else {
+            ui.weak("Abre una carpeta para ver sus diagramas.");
+            return;
+        }
+        search(ui, &mut self.filter);
+        let filter = self.filter.to_lowercase();
+        let mut open = None;
+        ScrollArea::vertical()
+            .id_salt("project_files")
+            .show(ui, |ui| {
+                let mut found = false;
+                for path in &self.projects {
+                    let name = path.file_stem().unwrap_or_default().to_string_lossy();
+                    if !name.to_lowercase().contains(&filter) {
+                        continue;
+                    }
+                    found = true;
+                    let selected = self.source.as_ref().is_some_and(|s| s.0 == *path);
+                    let opened =
+                        (0..self.tabs.len()).any(|i| self.tab_info(i).2 == Some(path.as_path()));
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            Icon::Database
+                                .text(15.)
+                                .color(if opened { MINT } else { MUTED }),
+                        );
+                        if ui
+                            .add_sized(
+                                [ui.available_width(), 31.],
+                                Button::selectable(selected, name.as_ref()).truncate(),
+                            )
+                            .on_hover_text(path.display().to_string())
+                            .clicked()
+                        {
+                            open = Some(path.clone());
+                        }
+                    });
+                }
+                if !found {
+                    ui.weak(if filter.is_empty() {
+                        "Esta carpeta no contiene diagramas."
+                    } else {
+                        "Sin coincidencias."
+                    });
+                }
+            });
+        if let Some(path) = open {
+            if let Err(e) = self.open(path) {
+                self.message = e;
+            } else {
+                self.section = 3;
+                self.sidebar = true;
+                self.refresh_files();
+            }
+        }
+    }
     fn project_header(&mut self, ui: &mut Ui) {
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 48.), Sense::hover());
         if let Some(&engine) = ENGINES.iter().find(|&&e| e == self.db.engine) {
@@ -416,6 +499,7 @@ impl Drawer {
             .iter()
             .flat_map(|g| g.members.iter().map(move |id| (id, &g.id)))
             .collect();
+        let focus = self.db.focus(&self.selected);
         let mut sections = std::collections::HashMap::new();
         for t in &self.db.tables {
             if t.name.to_lowercase().contains(filter) {
@@ -432,17 +516,26 @@ impl Drawer {
             found = true;
             let rows = |ui: &mut Ui| {
                 for t in tables {
+                    let selected = self.selected.contains(&t.id);
+                    let related = !selected && focus.tables.contains(t.id.as_str());
                     let row = Entry {
-                        icon: Icon::Table2,
-                        color: tint(&t.color),
+                        icon: if related { Icon::Link } else { Icon::Table2 },
+                        color: if selected {
+                            ACCENT
+                        } else if related {
+                            MINT
+                        } else {
+                            tint(&t.color)
+                        },
                         title: &t.name,
                         detail: "",
                         count: &t.cols.len().to_string(),
-                        selected: self.selected.contains(&t.id),
+                        selected,
                     };
                     let (r, more) = row.show(ui);
                     if r.clicked() {
                         self.selected = HashSet::from([t.id.clone()]);
+                        self.fit_selection = true;
                     }
                     if more || r.double_clicked() {
                         edit = Some(t.clone());

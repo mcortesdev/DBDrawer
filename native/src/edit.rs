@@ -2,6 +2,7 @@ use super::*;
 use crate::model::Link;
 #[derive(Clone)]
 pub enum Panel {
+    Import(Box<import_sql::Import>),
     New(String, String),
     Rename(String),
     Table(Table),
@@ -11,7 +12,7 @@ pub enum Panel {
     Prefs(Prefs),
     Export(export::Export),
     Help,
-    Exit,
+    Exit(bool),
 }
 fn choose(ui: &mut Ui, id: &str, value: &mut String, choices: &[&str]) {
     ComboBox::from_id_salt(id)
@@ -65,7 +66,7 @@ fn table_ui(ui: &mut Ui, t: &mut Table, engine: &str) {
         .striped(true)
         .spacing(vec2(12., 6.))
         .show(ui, |ui| {
-            for h in ["Columna", "Tipo", "Primaria", "Obligatoria", "Orden", ""] {
+            for h in ["Columna", "Tipo", "PK", "Única", "Obligatoria", "Orden", ""] {
                 let width = match h {
                     "Columna" => 180.,
                     "Tipo" => 184.,
@@ -105,7 +106,8 @@ fn table_ui(ui: &mut Ui, t: &mut Table, engine: &str) {
                         });
                     });
                 });
-                ui.checkbox(&mut c.pk, "");
+                ui.checkbox(&mut c.pk, "").on_hover_text("Clave primaria");
+                ui.checkbox(&mut c.unique, "").on_hover_text("UNIQUE");
                 if c.pk {
                     c.required = true
                 }
@@ -141,6 +143,52 @@ fn table_ui(ui: &mut Ui, t: &mut Table, engine: &str) {
             false,
         ))
     }
+    if matches!(engine, "MySQL" | "MariaDB") {
+        ui.horizontal(|ui| {
+            field_label(ui, "AUTO_INCREMENT");
+            let mut selected = t
+                .cols
+                .iter()
+                .find(|c| c.auto_increment)
+                .map(|c| c.id.clone())
+                .unwrap_or_default();
+            ComboBox::from_id_salt("auto_increment")
+                .selected_text(
+                    t.cols
+                        .iter()
+                        .find(|c| c.auto_increment)
+                        .map_or("Ninguna", |c| &c.name),
+                )
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(&mut selected, String::new(), "Ninguna");
+                    for c in &t.cols {
+                        ui.selectable_value(&mut selected, c.id.clone(), &c.name);
+                    }
+                });
+            for c in &mut t.cols {
+                c.auto_increment = c.id == selected;
+                if c.auto_increment {
+                    c.required = true;
+                }
+            }
+        });
+    }
+    for i in t.indexes.iter().filter(|i| i.unique && i.columns.len() > 1) {
+        let names = i
+            .columns
+            .iter()
+            .filter_map(|id| t.cols.iter().find(|c| &c.id == id))
+            .map(|c| c.name.as_str())
+            .collect::<Vec<_>>();
+        if names.len() == i.columns.len() {
+            ui.weak(format!("UNIQUE ({})", names.join(", ")));
+        } else {
+            ui.colored_label(
+                GOLD,
+                "Se eliminará la clave UNIQUE compuesta al quitar una de sus columnas.",
+            );
+        }
+    }
 }
 fn relation_ui(ui: &mut Ui, db: &Project, r: &mut Link) {
     field_label(ui, "Cardinalidad");
@@ -163,7 +211,15 @@ fn relation_ui(ui: &mut Ui, db: &Project, r: &mut Link) {
             &mut r.from,
             r.kind == "N:M",
         ),
-        ("Destino · clave primaria", &mut r.to, true),
+        (
+            if r.kind == "N:M" {
+                "Destino · clave primaria"
+            } else {
+                "Destino · clave primaria o única"
+            },
+            &mut r.to,
+            true,
+        ),
     ] {
         ui.add_space(4.);
         field_label(ui, label);
@@ -179,7 +235,7 @@ fn relation_ui(ui: &mut Ui, db: &Project, r: &mut Link) {
             .show_ui(ui, |ui| {
                 for t in &db.tables {
                     for c in &t.cols {
-                        if !only_key || t.simple(c) {
+                        if !only_key || t.simple(c) || (r.kind != "N:M" && c.unique) {
                             ui.selectable_value(id, c.id.clone(), caption(t, c));
                         }
                     }
@@ -345,7 +401,7 @@ impl Drawer {
         })))
     }
     pub fn link(&mut self, from: &str, to: &str) {
-        let key = |id: &str| self.db.column(id).is_some_and(|(t, c)| t.simple(c));
+        let key = |id: &str| self.db.column(id).is_some_and(|(t, c)| t.candidate(c));
         let (a, b) = if key(from) && !key(to) {
             (to, from)
         } else {
@@ -387,6 +443,13 @@ impl Drawer {
     fn apply(&mut self, p: Panel, delete: bool, ctx: &Context) -> Result<bool, String> {
         let mut d = self.db.clone();
         match p {
+            Panel::Import(input) => {
+                self.load(input.finish()?, None);
+                self.changed = true;
+                self.sidebar = true;
+                self.hand = false;
+                return Ok(true);
+            }
             Panel::New(name, engine) => {
                 let db = Project::new(&name, &engine);
                 db.validate()?;
@@ -398,8 +461,8 @@ impl Drawer {
             Panel::Relation(r) => {
                 d.refs.retain(|a| a.id != r.id);
                 if !delete {
-                    if r.kind == "1:N" && d.column(&r.from).is_some_and(|(t, c)| t.simple(c)) {
-                        return Err("Usa 1:1 para una clave primaria simple o selecciona otra columna de origen.".into());
+                    if r.kind == "1:N" && d.column(&r.from).is_some_and(|(t, c)| t.candidate(c)) {
+                        return Err("Usa 1:1 para una clave primaria simple o única o selecciona otra columna de origen.".into());
                     }
                     self.fit = r.kind == "N:M";
                     d.connect(r)?
@@ -454,13 +517,20 @@ impl Drawer {
                 return Ok(false);
             }
             Panel::Help => return Ok(true),
-            Panel::Exit => {
-                if delete || self.save(false)? {
+            Panel::Exit(all) => {
+                if all {
+                    if !delete && !self.save_all()? {
+                        return Ok(false);
+                    }
                     self.exit = true;
                     ctx.send_viewport_cmd(ViewportCommand::Close);
-                    return Ok(true);
+                } else {
+                    if !delete && !self.save(false)? {
+                        return Ok(false);
+                    }
+                    self.close_tab();
                 }
-                return Ok(false);
+                return Ok(true);
             }
         }
         d.validate()?;
@@ -473,6 +543,7 @@ impl Drawer {
             return;
         };
         let title = match &panel {
+            Panel::Import(_) => "Importar SQL",
             Panel::New(..) => "Nuevo proyecto",
             Panel::Rename(_) => "Renombrar proyecto",
             Panel::Table(t) => {
@@ -506,7 +577,7 @@ impl Drawer {
             Panel::Prefs(_) => "Configuración",
             Panel::Export(_) => "Exportar",
             Panel::Help => "Cómo usar el lienzo",
-            Panel::Exit => "Cambios sin guardar",
+            Panel::Exit(_) => "Cambios sin guardar",
         };
         let mut close = false;
         let mut accept = false;
@@ -515,6 +586,7 @@ impl Drawer {
         let m = Modal::new(Id::new(title)).frame(card()).show(ctx, |ui| {
             let width: f32 = match panel {
                 Panel::Export(_) => 932.,
+                Panel::Import(_) => 780.,
                 Panel::Program(_) => 850.,
                 Panel::Table(_) => 774.,
                 Panel::Prefs(_) => 694.,
@@ -527,6 +599,7 @@ impl Drawer {
                 ui,
                 match &panel {
                     Panel::New(..) => Icon::Database,
+                    Panel::Import(_) => Icon::CodeXml,
                     Panel::Rename(_) => Icon::Pencil,
                     Panel::Table(_) => Icon::Table2,
                     Panel::Relation(_) => Icon::Workflow,
@@ -535,7 +608,7 @@ impl Drawer {
                     Panel::Prefs(_) => Icon::Settings2,
                     Panel::Export(_) => Icon::Download,
                     Panel::Help => Icon::CircleHelp,
-                    Panel::Exit => Icon::TriangleAlert,
+                    Panel::Exit(_) => Icon::TriangleAlert,
                 },
                 title,
                 if matches!(panel, Panel::Program(_) | Panel::Table(_) | Panel::Relation(_) | Panel::Export(_)) {
@@ -548,6 +621,7 @@ impl Drawer {
             let mut can_delete = false;
             ScrollArea::vertical().max_height(ctx.screen_rect().height() - 240.).show(ui, |ui| match &mut panel {
                 Panel::New(n, engine) => self.logos.picker(ui, n, engine),
+                Panel::Import(input) => input.ui(ui),
                 Panel::Rename(n) => {
                     field_label(ui, "Nombre del proyecto");
                     ui.add(TextEdit::singleline(n).desired_width(f32::INFINITY).margin(Margin::same(8)));
@@ -580,19 +654,26 @@ impl Drawer {
                         }
                     }
                 }
-                Panel::Prefs(p) => install=settings::show(ui, p, &mut self.logos,&mut self.updates,self.changed),
+                Panel::Prefs(p) => {let dirty=self.unsaved();install=settings::show(ui,p,&mut self.logos,&mut self.updates,dirty)},
                 Panel::Export(e) => e.ui(ui, &self.db),
                 Panel::Help => {
                     ui.label("Arrastra el fondo para seleccionar varias tablas. Usa Mayús para añadir a la selección.");
                     ui.label("Arrastra los puntos de las columnas para crear vínculos.");
                     ui.label("Haz doble clic en una tarjeta o clic en una línea para editarla.");
-                    ui.label("Usa la rueda para acercar y el botón central para desplazarte.");
+                    ui.label("Rueda para desplazarte en vertical, Shift + rueda en horizontal y Ctrl + rueda para hacer zoom sobre el cursor.");
+                    ui.label("Arrastra con el botón central para moverte libremente.");
                     ui.label("Haz clic en la marca para abrir los espacios de trabajo.");
                     ui.label("El ejemplo solo se guarda si eliges Guardar.");
                 }
-                Panel::Exit => {
-                    can_delete = true;
-                    ui.label("Guarda el proyecto antes de salir para conservar tus cambios.");
+                Panel::Exit(all) => {
+                    can_delete=true;
+                    if *all {
+                        ui.label("Hay cambios pendientes en estos diagramas");
+                        for i in 0..self.tabs.len(){
+                            let (db,dirty,_)=self.tab_info(i);
+                            if dirty {ui.label(&db.name);}
+                        }
+                    }else{ui.label(format!("¿Guardar los cambios de {} antes de cerrar esta pestaña?",self.db.name));}
                 }
             });
             if !self.message.is_empty() && !self.message.starts_with("Exportado · ") {
@@ -602,10 +683,10 @@ impl Drawer {
             ui.horizontal(|ui| {
                 if can_delete
                     && ui
-                        .button(RichText::new(if matches!(panel, Panel::Exit) { "Salir sin guardar" } else { "Eliminar" }).color(DANGER))
+                        .button(RichText::new(match panel {Panel::Exit(true)=>"Salir sin guardar", Panel::Exit(false)=>"Descartar",_=>"Eliminar"}).color(DANGER))
                         .clicked()
                 {
-                    delete = matches!(panel, Panel::Exit)
+                    delete = matches!(panel, Panel::Exit(_))
                         || rfd::MessageDialog::new()
                             .set_title("Confirmar eliminación")
                             .set_description("¿Eliminar este elemento del proyecto?")
@@ -617,7 +698,10 @@ impl Drawer {
                     accept = primary(
                         ui,
                         match panel {
-                            Panel::New(..) => "Crear proyecto",
+                            Panel::Exit(true)=>"Guardar todo y salir",
+ Panel::New(..) => "Crear proyecto",
+                            Panel::Import(ref input) if !input.ready() => "Analizar SQL",
+                            Panel::Import(_) => "Crear diagrama",
                             Panel::Export(_) => "Exportar",
                             Panel::Help => "Entendido",
                             _ => "Guardar",
@@ -631,12 +715,20 @@ impl Drawer {
             });
         });
         close |= m.should_close();
+        if accept {
+            if let Panel::Import(input) = &mut panel {
+                if !input.ready() {
+                    input.analyze();
+                    accept = false;
+                }
+            }
+        }
         if accept || delete || install {
             self.message.clear();
             match self.apply(panel.clone(), delete, ctx) {
                 Ok(done) => {
                     close = done;
-                    if done && install && !self.changed {
+                    if done && install && !self.unsaved() {
                         self.updates.start_install(ctx);
                     }
                 }

@@ -76,6 +76,7 @@ pub fn table(
     area: egui::Rect,
     foreign: &HashSet<&String>,
     types: bool,
+    highlighted: &HashSet<&str>,
 ) {
     let color = tint(&t.color);
     let start = area.min;
@@ -119,12 +120,31 @@ pub fn table(
         let y = row_y(t, i);
         let fk = foreign.contains(&c.id);
         let line_y = y - 16.5;
+        let active = highlighted.contains(c.id.as_str());
+        let accent = if fk { MINT } else { GOLD };
+        if active {
+            items.push(Rect(
+                rect(t.x + 2., line_y + 1., W - 4., 31.),
+                5.,
+                CARD.lerp_to_gamma(accent, 0.24),
+                Color32::TRANSPARENT,
+            ));
+            items.push(Rect(
+                rect(t.x + 3., line_y + 4., 4., 25.),
+                2.,
+                accent,
+                Color32::TRANSPARENT,
+            ));
+        }
         items.push(Path(
             vec![pos2(t.x + 1., line_y), pos2(t.x + W - 1., line_y)],
             if i == 0 { border } else { LINE },
         ));
         let mut x = t.x + 13.;
-        for (show, icon, tint) in [(c.pk, Icon::Key, GOLD), (fk, Icon::Link, BLUE)] {
+        for (show, icon, tint) in [
+            (c.pk || (active && c.unique && !fk), Icon::Key, GOLD),
+            (fk, Icon::Link, if active { MINT } else { BLUE }),
+        ] {
             if show {
                 items.push(Glyph(pos2(x + 7., y), icon, 14., tint));
                 x += 20.;
@@ -141,7 +161,13 @@ pub fn table(
                 ty.push('?')
             }
             right -= ty.chars().count() as f32 * 6.6;
-            items.push(Text(pos2(right, y), ty, 11., MUTED, Face::Type));
+            items.push(Text(
+                pos2(right, y),
+                ty,
+                11.,
+                if active { TEXT } else { MUTED },
+                Face::Type,
+            ));
             right -= 10.;
         }
         let name = if nullable && !types {
@@ -149,7 +175,9 @@ pub fn table(
         } else {
             c.name.clone()
         };
-        let ink = if c.pk {
+        let ink = if active {
+            TEXT
+        } else if c.pk {
             GOLD
         } else if fk {
             BLUE
@@ -158,10 +186,10 @@ pub fn table(
         };
         items.push(Text(
             pos2(x, y),
-            fitted(&name, right - x, 13., fk || c.pk),
+            fitted(&name, right - x, 13., active || fk || c.pk),
             13.,
             ink,
-            if fk || c.pk {
+            if active || fk || c.pk {
                 Face::Heading
             } else {
                 Face::Body

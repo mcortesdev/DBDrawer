@@ -31,13 +31,17 @@ Los [logos SVG](../../native/assets/engines) y su [licencia](../../native/assets
 
 ## Navegación y barra flotante
 
-[navigation.rs](../../native/src/navigation.rs) separa las acciones de archivo, las tres vistas del proyecto y la exportación. Pulsar **Tablas**, **Enlaces** o **Código** abre su panel. Pulsar la vista activa lo oculta. Cambiar de vista limpia el filtro. El encabezado muestra el motor y el estado de guardado. Pulsar el nombre permite renombrar el proyecto y el icono de copia abre **Guardar copia**.
+La ventana se crea sin decoraciones del sistema. [titlebar.rs](../../native/src/titlebar.rs) dibuja el logo, las pestañas abiertas, el acceso a nuevo proyecto, [Importar SQL](../02-modulos/08-importacion-sql/overview.md) y los botones de ventana. Drawer mantiene el diagrama activo y usa Tab para intercambiar el estado de los demás sin copiar los historiales. El punto dorado indica cambios pendientes. El cierre de una pestaña comprueba ese documento y el de la ventana comprueba todos.
+
+Arrastra el espacio libre de la barra para mover la ventana o haz doble clic para maximizar y restaurar. Los bordes y esquinas inician el redimensionamiento. Desde el editor, el botón junto a Importar SQL alterna el panel lateral.
+
+[navigation.rs](../../native/src/navigation.rs) separa las acciones de archivo, las cuatro vistas del proyecto y la exportación. Pulsar **Tablas**, **Enlaces**, **Código** o **Archivos** abre su panel. Pulsar la vista activa lo oculta. Cambiar de vista limpia el filtro. El encabezado muestra el motor y el estado de guardado. Pulsar el nombre permite renombrar el proyecto y el icono de copia abre **Guardar copia**.
 
 - **Tablas** muestra el color de cada tabla y su número de columnas. Un clic selecciona la tarjeta en el lienzo. El doble clic y los tres puntos abren la edición. Al buscar se despliegan los grupos con coincidencias.
 - **Enlaces** muestra columna de origen, destino y cardinalidad. Un clic abre el editor de la relación.
 - **Código** distingue procedimientos, funciones y triggers mediante iconos y colores. Se puede filtrar por nombre o tipo, editar con un clic y cambiar la visibilidad de las rutinas en el lienzo.
 
-[toolbar.rs](../../native/src/toolbar.rs) centra la barra flotante en el área disponible del lienzo. Permite alternar el panel, seleccionar, desplazar, crear tablas y relaciones, agrupar, organizar, cambiar el zoom, encuadrar, deshacer y rehacer. Pulsar el porcentaje restablece el zoom al 100 %. Las acciones configurables muestran su combinación vigente al pasar el cursor. Deshacer y rehacer se deshabilitan al agotarse su historial. Cuando se reduce el ancho, los botones se compactan y el minimapa se sitúa encima de la barra.
+[toolbar.rs](../../native/src/toolbar.rs) centra la barra flotante en el área disponible del lienzo. Permite alternar el panel, seleccionar, desplazar, crear tablas y relaciones, agrupar, organizar, cambiar el zoom, encuadrar, deshacer y rehacer. Pulsar el porcentaje restablece el zoom al 100 %. Los botones de zoom conservan el punto central. Al elegir una tabla en el panel lateral, Scene::selection_view calcula el destino con los vecinos directos identificados por Project::focus. ViewTransition interpola el centro y el zoom durante 360 ms. Al cambiar de pestaña se cancela la transición y se conserva la vista alcanzada. Consulta los [controles de la rueda](../02-modulos/03-lienzo-grupos/overview.md#35-navegar-con-la-rueda). Las acciones configurables muestran su combinación vigente al pasar el cursor. Deshacer y rehacer se deshabilitan al agotarse su historial. Cuando se reduce el ancho, los botones se compactan y el minimapa se sitúa encima de la barra.
 
 ## Lectura del diagrama
 
@@ -51,7 +55,7 @@ En **Ver ejemplo**, la tienda incluye tres grupos, Clientes, Ventas y Catálogo.
 | Programación | Procedimientos en morado, funciones en turquesa y triggers en dorado. Las tarjetas incluyen el tipo, nombre y hasta dos líneas de descripción o código. Una rutina deshabilitada se identifica con Inactiva. |
 | Dependencia | Trazo discontinuo entre la rutina y su tabla de trigger o tablas cuyo nombre aparece como palabra en el código. Esta detección es textual y puede incluir comentarios. Estas líneas no se editan como claves foráneas. |
 
-[diagram.rs](../../native/src/diagram.rs) compone tarjetas, grupos, textos y dependencias. [canvas.rs](../../native/src/canvas.rs) genera la escena y usa los mismos segmentos de las esquinas redondeadas para dibujar y detectar clics. [export.rs](../../native/src/export.rs) convierte los glifos de Lucide a trazados SVG, también usados en PNG y PDF. El minimapa refleja los colores de las tarjetas visibles. Los controles interactivos, el minimapa y el resaltado del cursor quedan fuera de la exportación.
+[diagram.rs](../../native/src/diagram.rs) compone tarjetas, grupos, textos y dependencias. [canvas.rs](../../native/src/canvas.rs) genera la escena y usa los mismos segmentos de las esquinas redondeadas para dibujar y detectar clics. [export.rs](../../native/src/export.rs) convierte los glifos de Lucide a trazados SVG, también usados en PNG y PDF. Project::focus identifica las claves y tablas conectadas directamente a la selección. Project::build_scene aplica el resaltado al lienzo y Project::scene genera las exportaciones sin selección. El minimapa distingue las tablas seleccionadas y relacionadas. Los controles interactivos, el minimapa y el resaltado del cursor quedan fuera de la exportación.
 
 ## Sistema de diseño
 

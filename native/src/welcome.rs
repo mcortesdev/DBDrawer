@@ -298,7 +298,7 @@ impl Drawer {
                         if !self.db.name.is_empty() {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if secondary(ui, Icon::ArrowLeft, "Volver al editor").clicked() {
-                                    self.home = false;
+                                    self.switch_tab(self.active);
                                 }
                             });
                         }
