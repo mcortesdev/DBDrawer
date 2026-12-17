@@ -1,6 +1,6 @@
 # DBDrawer · Guía técnica
 
-La [implementación nativa en Rust](01-arquitectura/nativa.md) se desarrolla en paralelo. Se conservan el [consumo de referencia](06-desarrollo/consumo-1.0.1.md) y la [comparación nativa](06-desarrollo/consumo-nativo.md). Las guías anteriores describen la implementación Tauri.
+La [implementación nativa en Rust](01-arquitectura/nativa.md) se desarrolla en paralelo. Las guías anteriores describen la implementación Tauri.
 
 DBDrawer es un editor local de esquemas que usa Tauri 2, Rust y una interfaz HTML, CSS y JavaScript para guardar proyectos JSON y generar SQL o diagramas.
 

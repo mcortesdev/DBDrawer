@@ -107,4 +107,4 @@ La compilación local se probó en Windows. Falta validar la instalación y el r
 1. Para agregar datos, revisar los valores predeterminados, la serialización, Project::validate y la lectura de proyectos anteriores.
 2. Añadir acciones a Drawer y Panel. Mantener los cambios de documento en el flujo de validación e historial. Para nuevos atajos, revisar SHORTCUTS y la migración de preferencias.
 3. Para cambios visuales, comprobar Project::scene, los componentes de diagram.rs y las tres exportaciones gráficas. Al cambiar las alturas de fila, revisar también los puntos de conexión y la detección del cursor. Para nuevos motores, revisar tipos, términos SQL, formularios, validación y generación de sentencias.
-4. Ampliar [las pruebas](../../native/src/tests.rs) y los casos internos de exportación y SQL. Seguir los [comandos](../06-desarrollo/comandos.md) y consultar la [medición inicial](../06-desarrollo/consumo-nativo.md).
+4. Ampliar [las pruebas](../../native/src/tests.rs) y los casos internos de exportación y SQL. Seguir los [comandos](../06-desarrollo/comandos.md).

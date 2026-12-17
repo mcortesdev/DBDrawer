@@ -1,6 +1,6 @@
 # <img src="src/assets/dbdrawer.svg" alt="" width="32" height="32"> DBDrawer
 
-**Versión nativa en desarrollo.** Ejecuta `cargo run --locked --release` desde la raíz y elige **Ver ejemplo**. Para probar proyectos existentes, abre una copia porque el editor guarda cambios automáticamente. Consulta la [guía nativa](docs/01-arquitectura/nativa.md), la [medición previa](docs/06-desarrollo/consumo-1.0.1.md) y la [comparación](docs/06-desarrollo/consumo-nativo.md). El resto de esta guía describe la versión estable con Tauri.
+**Versión nativa en desarrollo.** Ejecuta `cargo run --locked --release` desde la raíz y elige **Ver ejemplo**. Para probar proyectos existentes, abre una copia porque el editor guarda cambios automáticamente. Consulta la [guía nativa](docs/01-arquitectura/nativa.md). El resto de esta guía describe la versión estable con Tauri.
 
 [Documentación técnica y mapa del código](docs/README.md)
 

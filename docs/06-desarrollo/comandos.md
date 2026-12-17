@@ -11,7 +11,7 @@ cargo build --release --locked
 cargo run --release --locked
 ```
 
-Las pruebas cubren el ejemplo, la conservación de campos, una relación N:M, datos inválidos, cambios externos, un diagrama de 500 tablas, resaltado SQL y exportaciones. La prueba `embedded_design_resources` comprueba caracteres españoles e iconos de Lucide en un contexto de egui. Para revisar el [sistema de diseño](../01-arquitectura/nativa.md#sistema-de-diseño), elegir **Ver ejemplo**, verificar los colores de las claves y abrir una tabla con doble clic. Guardar en una ruta nueva. Ver las [mediciones](consumo-nativo.md).
+Las pruebas cubren el ejemplo, la conservación de campos, una relación N:M, datos inválidos, cambios externos, un diagrama de 500 tablas, resaltado SQL y exportaciones. La prueba `embedded_design_resources` comprueba caracteres españoles e iconos de Lucide en un contexto de egui. Para revisar el [sistema de diseño](../01-arquitectura/nativa.md#sistema-de-diseño), elegir **Ver ejemplo**, verificar los colores de las claves y abrir una tabla con doble clic. Guardar en una ruta nueva.
 
 Para comprobar el selector de motores, ejecutar `cargo test --release --locked engines::`. Las pruebas rasterizan los seis SVG y simulan la selección de cada tarjeta en egui, verificando que se mantenga el nombre del proyecto.
 
