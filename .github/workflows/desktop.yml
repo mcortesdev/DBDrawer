@@ -18,140 +18,93 @@ jobs:
         include:
           - platform: Windows-x64
             runner: windows-latest
-            args: --bundles nsis,msi
-            files: |
-              src-tauri/target/release/bundle/nsis/*.exe
-              src-tauri/target/release/bundle/nsis/*.exe.sig
-              src-tauri/target/release/bundle/msi/*.msi
-              src-tauri/target/release/bundle/msi/*.msi.sig
+            file: DBDrawer-windows-x64.exe
           - platform: Linux-x64
             runner: ubuntu-24.04
-            args: --bundles deb,appimage
-            files: |
-              src-tauri/target/release/bundle/deb/*.deb
-              src-tauri/target/release/bundle/deb/*.deb.sig
-              src-tauri/target/release/bundle/appimage/*.AppImage
-              src-tauri/target/release/bundle/appimage/*.AppImage.sig
+            file: DBDrawer-linux-amd64.deb
           - platform: macOS-universal
             runner: macos-latest
-            args: --target universal-apple-darwin --bundles app,dmg
-            files: |
-              src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
-              src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
-              src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz.sig
-
+            file: DBDrawer-macos-universal.pkg
+    env:
+      RUSTUP_TOOLCHAIN: stable
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-
-      - name: Aplicar la versión del tag a Tauri y Cargo
-        run: node tools/release-version.mjs
-
-      - name: Instalar dependencias de Linux
+      - name: Aplicar versión del tag
+        run: node tools/native-release-version.mjs
+      - name: Preparar Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update
+      - name: Preparar Linux
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf xdg-utils libfuse2t64
-
-      - name: Preparar Rust estable
-        run: rustup toolchain install stable --profile minimal --no-self-update
-
-      - name: Preparar Intel y Apple Silicon
-        if: runner.os == 'macOS'
-        run: rustup target add --toolchain stable aarch64-apple-darwin x86_64-apple-darwin
-
-      - name: Compilar y empaquetar con Tauri 2
-        shell: bash
-        env:
-          RUSTUP_TOOLCHAIN: stable
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          sudo apt-get install -y pkg-config libssl-dev libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
+      - name: Probar editor nativo
+        run: cargo test --release --locked
+      - name: Compilar para Windows y Linux
+        if: runner.os != 'macOS'
+        run: cargo build --release --locked
+      - name: Instalador de Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
         run: |
-          if [[ -z "$TAURI_SIGNING_PRIVATE_KEY" ]]; then
-            echo "::error::Configura TAURI_SIGNING_PRIVATE_KEY en los secretos de Actions."
-            exit 1
-          fi
-          npx --yes --package=@tauri-apps/cli@2.13.1 tauri build --config src-tauri/tauri.release.conf.json ${{ matrix.args }} -- --locked
-
-      - name: Comprobar el instalador y la actualización de macOS
+          $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $compiler)) { choco install nsis -y --no-progress }
+          & $compiler "/DVERSION=$env:VERSION" tools/windows.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Paquete de Linux
+        if: runner.os == 'Linux'
+        run: bash tools/package-linux.sh
+      - name: Paquete universal de macOS
         if: runner.os == 'macOS'
-        shell: bash
-        working-directory: src-tauri/target/universal-apple-darwin/release/bundle
         run: |
-          shopt -s nullglob
-          dmgs=(dmg/*.dmg)
-          updates=(macos/*.app.tar.gz)
-          if (( ${#dmgs[@]} != 1 || ${#updates[@]} != 1 )); then
-            echo "::error::Se esperaba un DMG y un paquete .app.tar.gz. Se encontraron ${#dmgs[@]} y ${#updates[@]}, respectivamente."
-            exit 1
-          fi
-          for file in "${dmgs[0]}" "${updates[0]}" "${updates[0]}.sig"; do
-            if [[ ! -f "$file" || ! -s "$file" ]]; then
-              echo "::error::Archivo de macOS ausente o vacío: $file"
-              exit 1
-            fi
-          done
-
-      - name: Guardar instaladores
-        uses: actions/upload-artifact@v7
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          cargo build --release --locked --target aarch64-apple-darwin --target x86_64-apple-darwin
+          bash tools/package-macos.sh
+      - uses: actions/upload-artifact@v7
         with:
           name: DBDrawer-${{ matrix.platform }}
-          path: ${{ matrix.files }}
+          path: target/${{ matrix.file }}
           if-no-files-found: error
 
   release:
-    name: Publicar release de DBDrawer
+    name: Firmar y publicar DBDrawer
     needs: desktop
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          sparse-checkout: |
-            tools
-            src-tauri/tauri.conf.json
-          sparse-checkout-cone-mode: false
-
-      - name: Descargar instaladores de esta ejecución
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         with:
           pattern: DBDrawer-*
           path: installers
-
-      - name: Generar las notas para GitHub y DBDrawer
+          merge-multiple: true
+      - name: Preparar versión y firmador
+        run: |
+          node --test tools/release.test.mjs
+          node tools/native-release-version.mjs
+          cargo test --locked --release --manifest-path tools/signer/Cargo.toml
+          cargo build --locked --release --manifest-path tools/signer/Cargo.toml --target-dir target/signer
+      - name: Generar notas y manifiesto
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api --method POST "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
             -f tag_name="$GITHUB_REF_NAME" --jq '.body' > release-notes.md
-
-      - name: Preparar manifiesto de actualizaciones firmadas
-        run: node tools/update-manifest.mjs
-
-      - name: Verificar instaladores y publicar en GitHub Releases
-        shell: bash
+          node tools/native-update-manifest.mjs
+      - name: Firmar y verificar el manifiesto
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: target/signer/release/dbdrawer-signer
+      - name: Publicar los tres instaladores
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          shopt -s globstar nullglob
-          files=(latest.json)
-          for ext in exe msi deb AppImage dmg app.tar.gz; do
-            matches=(installers/**/*."$ext")
-            if (( ${#matches[@]} == 0 )); then
-              echo "::error::Falta el instalador .$ext"
-              exit 1
-            fi
-            for file in "${matches[@]}"; do
-              if [[ ! -f "$file" || ! -s "$file" ]]; then
-                echo "::error::Instalador inválido o vacío: $file"
-                exit 1
-              fi
-              files+=("$file")
-            done
-          done
           gh release create --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "DBDrawer $GITHUB_REF_NAME" --notes-file release-notes.md \
-            -- "$GITHUB_REF_NAME" "${files[@]}"
+            -- "$GITHUB_REF_NAME" native-latest.json installers/*

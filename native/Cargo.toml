@@ -1,0 +1,25 @@
+[package]
+name = "dbdrawer-native"
+version = "2.0.0-dev.1"
+edition = "2024"
+
+[dependencies]
+eframe = { version = "0.32.3", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = {version="1", features=["v4"]}
+tempfile = "3"
+rfd = "0.15"
+dirs = "6"
+resvg = "0.45"
+svg2pdf = "0.13"
+pdf-writer = "0.12"
+open = "5"
+ttf-parser = "0.25.1"
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "native-tls"] }
+minisign-verify = "0.3.2"
+semver = "1"
+sha2 = "0.11"
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"

@@ -1,0 +1,13 @@
+[workspace]
+
+[package]
+name = "dbdrawer-signer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+base64 = "0.22"
+minisign = "0.7"
+minisign-verify = "0.3.2"
+serde_json = "1"

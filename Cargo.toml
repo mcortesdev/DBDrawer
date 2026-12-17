@@ -1,0 +1,9 @@
+[workspace]
+members = ["native"]
+exclude = ["src-tauri"]
+resolver = "3"
+
+[profile.release]
+strip = true
+debug = false
+

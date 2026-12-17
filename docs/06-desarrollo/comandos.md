@@ -1,5 +1,28 @@
 # Comandos y comprobaciones
 
+## Editor nativo
+
+Desde la raíz con Rust estable y las herramientas de compilación del sistema instaladas, ejecutar
+
+```sh
+cargo fmt --all --check
+cargo test --release --locked
+cargo build --release --locked
+cargo run --release --locked
+```
+
+Las pruebas cubren el ejemplo, la conservación de campos, una relación N:M, datos inválidos, cambios externos, un diagrama de 500 tablas, resaltado SQL y exportaciones. La prueba `embedded_design_resources` comprueba caracteres españoles e iconos de Lucide en un contexto de egui. Para revisar el [sistema de diseño](../01-arquitectura/nativa.md#sistema-de-diseño), elegir **Ver ejemplo**, verificar los colores de las claves y abrir una tabla con doble clic. Guardar en una ruta nueva.
+
+Para comprobar el selector de motores, ejecutar `cargo test --release --locked engines::`. Las pruebas rasterizan los seis SVG y simulan la selección de cada tarjeta en egui, verificando que se mantenga el nombre del proyecto.
+
+Para probar la [barra flotante](../01-arquitectura/nativa.md#navegación-y-barra-flotante), ejecutar `cargo test --release --locked toolbar::`. Se comprueban los anchos de lienzo de 400 a 1399 puntos y se simulan clics para ocultar el panel, cambiar al modo de desplazamiento y abrir Nueva tabla sin perder la selección.
+
+La prueba `curved_links_follow_ports_and_saved_offsets` comprueba puntos de conexión, selección de curvas, cardinalidad y desplazamientos. Para revisar el [diagrama](../01-arquitectura/nativa.md#lectura-del-diagrama), abrir **Ver ejemplo**, arrastrar una línea y comparar la posición de sus extremos antes y después. Exportar con los tres grupos y comprobar los iconos, las líneas continuas y las discontinuas.
+
+Para revisar los [diálogos nativos](../01-arquitectura/nativa.md#diálogos-configuración-y-exportación), probar dos atajos iguales, cancelar y volver a abrir Configuración. En el ejemplo, editar una función y revisar el contador al mover el cursor. En Exportar, excluir una tabla y alternar entre SQL y PDF. La prueba `shortcuts_warn_before_saving` cubre conflictos y entradas inválidas. `preview_matches_selection` compara el texto SQL y la cantidad de páginas del PDF con la salida generada.
+
+## Versión Tauri
+
 ## Desarrollo local
 
 | Comando desde la raíz | Efecto |
@@ -52,46 +75,26 @@ PDF se abre desde su pestaña. `src/shortcuts.js` es la referencia de los valore
 
 ## Integración continua
 
-`.github/workflows/desktop.yml` activa **Compilar DBDrawer** únicamente al subir tags. El patrón `**` admite cualquier nombre, incluso con barras. El trabajo omite los eventos de eliminación. No hay disparador manual ni por cambios en ramas.
+[Compilar DBDrawer](../../.github/workflows/desktop.yml) se activa al subir un tag. Omite eliminaciones y cambios de ramas. [native-release-version.mjs](../../tools/native-release-version.mjs) acepta versiones estables como `2.0.0`, `v2.0.0` o `release/v2.0.0`, con componentes de 0 a 65535 sin ceros iniciales. Actualiza la versión del paquete dbdrawer-native en native/Cargo.toml y Cargo.lock en el runner. No crea commits.
 
-Cada plataforma ejecuta [release-version.mjs](../../tools/release-version.mjs) inmediatamente después del checkout. El script lee `GITHUB_REF_NAME` y toma el último segmento del tag. Acepta tres números sin ceros iniciales y un prefijo opcional `v` o `V`. Por ejemplo, `release/v1.2.3` produce `1.2.3`. Los límites de los componentes son 255, 255 y 65535 por [compatibilidad con MSI](https://learn.microsoft.com/en-us/windows/win32/msi/productversion). Un tag como `latest` o `v1.2.3-rc.1` detiene el trabajo antes de compilar.
+El trabajo `desktop` ejecuta las pruebas de Rust en cada sistema y compila en release con Cargo bloqueado. Las tres filas producen un archivo cada una.
 
-El script ajusta `src-tauri/tauri.conf.json` y la versión de `dbdrawer` en `src-tauri/Cargo.toml` y `src-tauri/Cargo.lock` solo en la copia del runner. Mantiene las dependencias bloqueadas y no modifica la rama ni el tag.
-
-Antes de subir el primer tag, [configura la firma de actualizaciones](#firma-de-actualizaciones). Crea el tag en el commit deseado y súbelo a GitHub. Sustituye `v0.1.0` por la versión elegida.
-
-```sh
-git tag v0.1.0
-git push origin refs/tags/v0.1.0
-```
-
-El trabajo `desktop` usa permisos de lectura, checkout@v7 sin persistir credenciales, Rust estable y CLI Tauri 2.13.1 con Cargo bloqueado. Cada fila sube su artefacto con upload-artifact@v7, incluidas las firmas correspondientes. Falla si no encuentra archivos y las demás filas pueden continuar.
-
-| Matriz | Runner | Argumentos adicionales | Artefactos bajo `src-tauri/target` |
+| Destino | Runner | Herramienta | Archivo |
 |---|---|---|---|
-| Windows-x64 | windows-latest | `--bundles nsis,msi` | `release/bundle/nsis/*.exe` y `release/bundle/msi/*.msi` |
-| Linux-x64 | ubuntu-24.04 | `--bundles deb,appimage` | `release/bundle/deb/*.deb` y `release/bundle/appimage/*.AppImage` |
-| macOS-universal | macos-latest | `--target universal-apple-darwin --bundles app,dmg` | `universal-apple-darwin/release/bundle/` contiene `dmg/*.dmg`, `macos/*.app.tar.gz` y su `.sig` |
+| Windows x64 | windows-latest | [NSIS](../../tools/windows.nsi) | DBDrawer-windows-x64.exe |
+| Linux x64 | ubuntu-24.04 | [dpkg-deb](../../tools/package-linux.sh) | DBDrawer-linux-amd64.deb |
+| macOS Intel y Apple Silicon | macos-latest | [lipo y pkgbuild](../../tools/package-macos.sh) | DBDrawer-macos-universal.pkg |
 
-En macOS, [Tauri 2.13.1](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.13.1/crates/tauri-bundler/src/bundle.rs#L232-L238) requiere incluir `app` para generar el archivo de actualización con `createUpdaterArtifacts: true`. Antes de subir los artefactos, el runner exige un único DMG, un único archivo de actualización y su firma correspondiente, todos con contenido. Si falla esta comprobación, revisa la salida de empaquetado de macOS.
-
-El trabajo `release` espera a que termine con éxito toda la matriz. Descarga los artefactos `DBDrawer-*` de la misma ejecución con [download-artifact](https://github.com/actions/download-artifact) y comprueba que existan los cinco instaladores y el paquete de actualización de macOS, todos con contenido. Solo este trabajo solicita `contents: write`. Usa el token de GitHub Actions como `GH_TOKEN`.
-
-El trabajo solicita las [notas automáticas de GitHub](https://docs.github.com/en/rest/releases/releases#generate-release-notes-content-for-a-release) para el tag y escribe el cuerpo en `release-notes.md` dentro del runner. El generador lo incluye en el campo `notes` de `latest.json`. [gh release create](https://cli.github.com/manual/gh_release_create) usa el mismo archivo con `--notes-file`, verifica el tag y adjunta los instaladores. Editar la descripción posteriormente en GitHub no cambia el manifiesto publicado.
-
-Usa un tag nuevo para cada versión. Volver a ejecutar el flujo para un release ya publicado no reemplaza sus archivos.
-
-El flujo no ejecuta pruebas de la aplicación. La firma de actualización de Tauri es independiente de Authenticode y de la notarización de Apple.
+El trabajo `release` requiere que las tres filas terminen bien. Solo él solicita escritura de contenido. Reúne los artefactos de la ejecución, prueba el contrato y el firmador, genera las notas con GitHub y prepara el [manifiesto](../../tools/native-update-manifest.mjs). El [firmador Rust](../../tools/signer/src/main.rs) comprueba su propia firma antes de generar `native-latest.json`. Se publica con los tres instaladores y las mismas notas mediante `gh release create --verify-tag`. Editar después la descripción en GitHub no cambia las notas firmadas.
 
 ## Firma de actualizaciones
 
-1. En [Secrets and variables → Actions](https://github.com/mcortesdev/DBDrawer/settings/secrets/actions), crea el secreto de repositorio `TAURI_SIGNING_PRIVATE_KEY` con el contenido completo de la clave privada de Tauri que corresponde a `plugins.updater.pubkey` en `src-tauri/tauri.conf.json`. No uses la ruta ni el archivo público. Solo si la clave tiene contraseña, crea `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
-2. Restringe quién puede publicar tags y conserva una copia segura de la clave fuera del repositorio. No la incluyas en commits, capturas ni logs. Un cambio de clave sin transición impide que las instalaciones existentes validen los siguientes paquetes.
-3. El paso de empaquetado activa `createUpdaterArtifacts` mediante `src-tauri/tauri.release.conf.json`. La compilación local normal no requiere secretos. El workflow se detiene si falta la clave privada.
-4. [update-manifest.mjs](../../tools/update-manifest.mjs) crea `latest.json` con las URLs de descarga y el contenido de cada `.sig`. Comprueba el identificador de clave y la versión declarada. El [actualizador de Tauri](https://v2.tauri.app/plugin/updater/) verifica criptográficamente el paquete y exige la versión firmada al instalar.
-5. Comprueba que el último release público incluya `latest.json`. Windows selecciona NSIS o MSI y Linux selecciona AppImage o DEB según el paquete instalado. El DMG sirve para instalar por primera vez. macOS Intel y Apple Silicon se actualizan con el mismo `.app.tar.gz` universal.
+1. En [Actions](https://github.com/mcortesdev/DBDrawer/settings/secrets/actions), conservar `TAURI_SIGNING_PRIVATE_KEY` con la clave privada en base64 correspondiente a [native/update.pub](../../native/update.pub). Si tiene contraseña, configurar `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Se conserva el formato de los secretos de la versión Tauri. Se entregan solo al paso de firma. Restringir la publicación de tags y guardar la clave fuera del repositorio.
+2. Ejecutar `cargo test --release --locked`, `node --test tools/release.test.mjs` y `cargo test --manifest-path tools/signer/Cargo.toml --locked --release`. Las pruebas usan datos temporales y una clave de prueba. No requieren secretos ni instalan paquetes en el sistema.
+3. Con los cambios en el commit que se quiere distribuir, subir un tag nuevo. Por ejemplo, para la primera estable nativa se puede usar `git tag v2.0.0` seguido de `git push origin refs/tags/v2.0.0`. El workflow no reemplaza releases existentes.
+4. Comprobar los cuatro archivos publicados. Instalar manualmente la primera versión nativa y probar la actualización con una segunda versión superior. Revisar el aviso, las notas, la protección de cambios, el reinicio y la versión instalada en cada sistema. Probar también sin conexión.
 
-Para validar el recorrido completo, instala una primera versión que incluya el actualizador. Publica una segunda versión superior y abre la primera. Revisa «Más tarde», la búsqueda manual, el reinicio y el cambio de versión. Si el repositorio cambia de ubicación, revisa el endpoint de Tauri y el prefijo permitido en `src-tauri/src/updates.rs` antes de la migración.
+La firma de Minisign protege el manifiesto y los hashes. Windows no incluye Authenticode. La aplicación macOS lleva firma local ad hoc y el paquete carece de firma Developer ID y notarización. El sistema operativo puede mostrar advertencias o impedir la instalación. Los scripts anteriores de Tauri se conservan para sus pruebas y no generan los releases nativos.
 
 ## Reproducir las métricas
 

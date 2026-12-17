@@ -1,5 +1,9 @@
 # Mapa de acciones de interfaz
 
+En la [interfaz nativa](../01-arquitectura/nativa.md) los eventos se procesan en Drawer y Panel. El mapa web se aplica a la edición Tauri.
+
+En Rust, el inicio y **Buscar actualizaciones** invocan `Updates::search`. **Instalar y reiniciar** pasa por la validación del diálogo de preferencias. Véase el [flujo nativo](../01-arquitectura/nativa.md#actualizaciones-nativas).
+
 No hay servidor web de aplicación ni router HTTP. La columna URI identifica selectores DOM. El nombre es el valor de `data-action`, el ID o el evento que se enlaza directamente. En `src/main.js` el clic delegado obtiene el `data-id` más cercano y pasa ese identificador y el botón a `actions[action]`. `programActions` se incorpora a ese registro. La columna control indica el equivalente local a middleware.
 
 ## Inicio y proyectos

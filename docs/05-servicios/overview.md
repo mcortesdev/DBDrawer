@@ -1,5 +1,9 @@
 # Servicios, helpers e integraciones
 
+La variante nativa implementa en Rust la [vista previa y la exportación](../01-arquitectura/nativa.md#diálogos-configuración-y-exportación) y el [actualizador de GitHub Releases](../01-arquitectura/nativa.md#actualizaciones-nativas). La sección siguiente corresponde a la edición anterior con Tauri.
+
+## Servicios de Tauri
+
 ```text
 src/
   main.js, workspaces.js                coordinación y estado
