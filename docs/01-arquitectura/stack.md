@@ -14,7 +14,7 @@ El editor usa `ttf-parser` 0.25.1 (MIT o Apache-2.0) para medir los textos de la
 
 ## Actualizador Rust
 
-El [actualizador nativo](nativa.md#actualizaciones-nativas) usa reqwest 0.13.5 con TLS del sistema en un hilo de trabajo, semver 1.0.28 para comparar versiones, minisign-verify 0.3.2 para autenticar el manifiesto y sha2 0.11.3 para el instalador. El firmador de publicación usa minisign 0.7.9 y su propio [Cargo.lock](../../tools/signer/Cargo.lock).
+El [actualizador nativo](nativa.md#actualizaciones-nativas) usa reqwest 0.13.5 con TLS del sistema en un hilo de trabajo, semver 1.0.28 para comparar versiones, minisign-verify 0.3.2 para autenticar el manifiesto y sha2 0.11.3 para el instalador. El firmador de publicación fija minisign 0.10.0 en su [manifiesto](../../tools/signer/Cargo.toml) y tiene su propio [Cargo.lock](../../tools/signer/Cargo.lock). Esta versión admite claves cifradas por Tauri incluso cuando la contraseña está vacía.
 
 ## Aplicación Tauri
 

@@ -42,6 +42,16 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn accepts_encrypted_key_with_empty_password() {
+    // Las claves de Tauri siguen cifradas aunque la contraseña esté vacía.
+    let pair = minisign::KeyPair::generate_encrypted_keypair(Some(String::new())).unwrap();
+    let key = STANDARD.encode(pair.sk.to_box(None).unwrap().into_string());
+    let public = pair.pk.to_base64();
+    assert!(envelope("{}", &key, String::new(), &public).is_ok());
+    assert!(envelope("{}", &key, "incorrecta".into(), &public).is_err());
+}
+
+#[test]
 fn signed_payload_rejects_changes() {
     let pair = minisign::KeyPair::generate_encrypted_keypair(Some("demo".into())).unwrap();
     let key = STANDARD.encode(pair.sk.to_box(None).unwrap().into_string());
