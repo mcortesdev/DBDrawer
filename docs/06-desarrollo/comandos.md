@@ -71,7 +71,9 @@ El trabajo `desktop` usa permisos de lectura, checkout@v7 sin persistir credenci
 |---|---|---|---|
 | Windows-x64 | windows-latest | `--bundles nsis,msi` | `release/bundle/nsis/*.exe` y `release/bundle/msi/*.msi` |
 | Linux-x64 | ubuntu-24.04 | `--bundles deb,appimage` | `release/bundle/deb/*.deb` y `release/bundle/appimage/*.AppImage` |
-| macOS-universal | macos-latest | `--target universal-apple-darwin --bundles dmg` | `universal-apple-darwin/release/bundle/dmg/*.dmg` y `macos/*.app.tar.gz` bajo el mismo directorio de paquetes |
+| macOS-universal | macos-latest | `--target universal-apple-darwin --bundles app,dmg` | `universal-apple-darwin/release/bundle/` contiene `dmg/*.dmg`, `macos/*.app.tar.gz` y su `.sig` |
+
+En macOS, [Tauri 2.13.1](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.13.1/crates/tauri-bundler/src/bundle.rs#L232-L238) requiere incluir `app` para generar el archivo de actualización con `createUpdaterArtifacts: true`. Antes de subir los artefactos, el runner exige un único DMG, un único archivo de actualización y su firma correspondiente, todos con contenido. Si falla esta comprobación, revisa la salida de empaquetado de macOS.
 
 El trabajo `release` espera a que termine con éxito toda la matriz. Descarga los artefactos `DBDrawer-*` de la misma ejecución con [download-artifact](https://github.com/actions/download-artifact) y comprueba que existan los cinco instaladores y el paquete de actualización de macOS, todos con contenido. Solo este trabajo solicita `contents: write`. Usa el token de GitHub Actions como `GH_TOKEN`.
 

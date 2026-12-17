@@ -34,7 +34,7 @@ jobs:
               src-tauri/target/release/bundle/appimage/*.AppImage.sig
           - platform: macOS-universal
             runner: macos-latest
-            args: --target universal-apple-darwin --bundles dmg
+            args: --target universal-apple-darwin --bundles app,dmg
             files: |
               src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
               src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
@@ -73,6 +73,25 @@ jobs:
             exit 1
           fi
           npx --yes --package=@tauri-apps/cli@2.13.1 tauri build --config src-tauri/tauri.release.conf.json ${{ matrix.args }} -- --locked
+
+      - name: Comprobar el instalador y la actualización de macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        working-directory: src-tauri/target/universal-apple-darwin/release/bundle
+        run: |
+          shopt -s nullglob
+          dmgs=(dmg/*.dmg)
+          updates=(macos/*.app.tar.gz)
+          if (( ${#dmgs[@]} != 1 || ${#updates[@]} != 1 )); then
+            echo "::error::Se esperaba un DMG y un paquete .app.tar.gz. Se encontraron ${#dmgs[@]} y ${#updates[@]}, respectivamente."
+            exit 1
+          fi
+          for file in "${dmgs[0]}" "${updates[0]}" "${updates[0]}.sig"; do
+            if [[ ! -f "$file" || ! -s "$file" ]]; then
+              echo "::error::Archivo de macOS ausente o vacío: $file"
+              exit 1
+            fi
+          done
 
       - name: Guardar instaladores
         uses: actions/upload-artifact@v7

@@ -15,17 +15,27 @@ test('El manifiesto distingue formatos y exige las firmas de la versión publica
   mkdirSync(join(cwd, 'src-tauri'))
   copyFileSync(config, join(cwd, config))
   const dir = join(cwd, 'installers', 'DBDrawer-test', 'bundle')
+  const mac = join(cwd, 'installers', 'DBDrawer-macOS-universal')
+  const archive = join(mac, 'macos', 'dbdrawer.app.tar.gz')
+  mkdirSync(join(mac, 'dmg'), { recursive: true })
+  mkdirSync(join(mac, 'macos'))
+  writeFileSync(join(mac, 'dmg', 'dbdrawer.dmg'), 'test')
   mkdirSync(dir, { recursive: true })
   const key = JSON.parse(readFileSync(config)).plugins.updater.pubkey
   // Simula el encabezado de minisign. La verificación criptográfica corresponde a Tauri.
   const signature = Buffer.from(Buffer.from(key,'base64').toString().trim() + '\ntrusted comment:\tversion:1.2.3\n').toString('base64')
-  for(const ext of ['exe','msi','AppImage','deb','app.tar.gz']){
+  for(const ext of ['exe','msi','AppImage','deb']){
     writeFileSync(join(dir, 'DBDrawer.'+ext), 'test')
     writeFileSync(join(dir, 'DBDrawer.'+ext+'.sig'), signature)
   }
   const run = tag => spawnSync(process.execPath,[join(import.meta.dirname,'update-manifest.mjs')],{
     cwd,env:{...process.env,GITHUB_REF_NAME:tag,GITHUB_REPOSITORY:'test/DBDrawer'},encoding:'utf8'
   })
+  const onlyDmg = run('release/v1.2.3')
+  assert.notEqual(onlyDmg.status,0)
+  assert.match(onlyDmg.stderr,/\.app\.tar\.gz\. Encontrados: 0/)
+  writeFileSync(archive, 'test')
+  writeFileSync(archive+'.sig', signature)
   const result = run('release/v1.2.3')
   assert.equal(result.status,0,result.stderr)
   const manifest = JSON.parse(readFileSync(join(cwd,'latest.json')))
@@ -37,7 +47,11 @@ test('El manifiesto distingue formatos y exige las firmas de la versión publica
   assert.ok(platforms['linux-x86_64-deb'].url.endsWith('.deb'))
   assert.ok(platforms['linux-x86_64-appimage'].url.endsWith('.AppImage'))
   assert.deepEqual(platforms['darwin-aarch64'],platforms['darwin-x86_64'])
-  assert.ok(platforms['darwin-aarch64'].url.endsWith('.app.tar.gz'))
+  assert.ok(platforms['darwin-aarch64'].url.endsWith('/dbdrawer.app.tar.gz'))
+  assert.equal(platforms['darwin-aarch64'].signature,signature)
+  writeFileSync(join(mac, 'macos', 'extra.app.tar.gz'), 'test')
+  assert.match(run('release/v1.2.3').stderr,/\.app\.tar\.gz\. Encontrados: 2/)
+  rmSync(join(mac, 'macos', 'extra.app.tar.gz'))
   assert.notEqual(run('v1.2.4').status,0)
   writeFileSync(join(dir,'DBDrawer.exe.sig'),'')
   assert.notEqual(run('v1.2.3').status,0)

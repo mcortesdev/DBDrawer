@@ -18,7 +18,9 @@ function keyId(base64) {
 
 function include(extension, targets) {
   const matches = files.filter(name => name.endsWith(extension))
-  if (matches.length !== 1) throw new Error(`Se esperaba un único paquete ${extension}`)
+  if (matches.length !== 1) {
+    throw new Error(`Se esperaba un único paquete ${extension}. Encontrados: ${matches.length}. Archivos: ${files.join(', ') || 'ninguno'}`)
+  }
   const file = matches[0]
   const signature = readFileSync(join('installers', file + '.sig'), 'utf8').trim()
   const comment = Buffer.from(signature, 'base64').toString().split(/\r?\n/)[2]
