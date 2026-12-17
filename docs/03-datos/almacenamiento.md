@@ -1,5 +1,7 @@
 # Almacenamiento y concurrencia
 
+El [editor nativo](../01-arquitectura/nativa.md#persistencia-y-compatibilidad) mantiene preferencias independientes en `native.json` y compara el contenido previo antes de guardar un proyecto.
+
 | Medio | Ruta o clave | Uso | ¿Público? |
 |---|---|---|---|
 | Configuración Tauri | `app.path().app_config_dir()/workspaces.json` | Array JSON de carpetas recientes. Identificador `com.mcortes.dbdrawer` | Local al perfil |

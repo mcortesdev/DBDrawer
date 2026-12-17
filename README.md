@@ -1,5 +1,7 @@
 # <img src="src/assets/dbdrawer.svg" alt="" width="32" height="32"> DBDrawer
 
+**Versión nativa en desarrollo.** Ejecuta `cargo run --locked --release` desde la raíz y elige **Ver ejemplo**. Para probar proyectos existentes, abre una copia porque el editor guarda cambios automáticamente. Consulta la [guía nativa](docs/01-arquitectura/nativa.md), la [medición previa](docs/06-desarrollo/consumo-1.0.1.md) y la [comparación](docs/06-desarrollo/consumo-nativo.md). El resto de esta guía describe la versión estable con Tauri.
+
 [Documentación técnica y mapa del código](docs/README.md)
 
 Editor visual de esquemas en español con Tauri 2 y JavaScript. El frontend está en `src` y se sirve directamente, sin instalación de paquetes de Node.
@@ -11,6 +13,10 @@ Editor visual de esquemas en español con Tauri 2 y JavaScript. El frontend est�
 Desde la raíz del proyecto, con Rust y las herramientas de compilación de Tauri instaladas, ejecuta `cargo run --manifest-path src-tauri/Cargo.toml`. En Windows se requiere WebView2. Para revisar solo el frontend abre `src/index.html` en Edge.
 
 ## Actualizaciones de escritorio
+
+En la [edición nativa](docs/01-arquitectura/nativa.md#actualizaciones-nativas), abre **Configuración → Actualizaciones** o el botón de actualización de Espacios de trabajo. La búsqueda también se hace al abrir la aplicación. Revisa las notas, guarda los cambios del proyecto y pulsa **Instalar y reiniciar**. Para pasar de Tauri a Rust se requiere una primera instalación manual.
+
+### Edición anterior con Tauri
 
 Al abrir DBDrawer se consulta en segundo plano el último release público de GitHub. Desde el editor, abre **Configuración → Actualizaciones** para ver la versión instalada y pulsar **Buscar actualizaciones**. Si hay una versión superior, pulsa **Actualizar** y elige **Más tarde** o **Guardar e instalar**. Esta última opción guarda los ajustes pendientes antes de reiniciar.
 
@@ -163,6 +169,6 @@ En **Ajustes → Atajos de teclado**, selecciona un campo de la barra lateral o 
 
 El flujo **Compilar DBDrawer** genera instaladores al subir un tag de versión a GitHub. Por ejemplo, `v1.2.3`, `1.2.3` y `release/v1.2.3` producen DBDrawer `1.2.3` en las tres plataformas. La versión se aplica durante la compilación, sin crear commits. Los cambios en ramas y la eliminación de tags no generan instaladores.
 
-Cuando se completan las tres compilaciones, el flujo publica un **GitHub Release** con notas automáticas, los instaladores EXE y MSI para Windows x64, DEB y AppImage para Linux x64 y DMG universal para macOS. Incluye el paquete de actualización de macOS y `latest.json` con las firmas de Tauri. Antes del primer tag, [configura la clave de firma en Actions](docs/06-desarrollo/comandos.md#firma-de-actualizaciones).
+Cuando se completan las tres compilaciones nativas, el flujo publica un **GitHub Release** con notas automáticas, EXE para Windows x64, DEB para Linux x64, PKG universal para macOS y el manifiesto firmado `native-latest.json`. Antes del primer tag, [revisa la clave de firma en Actions](docs/06-desarrollo/comandos.md#firma-de-actualizaciones).
 
 Consulta [cómo publicar una versión](docs/06-desarrollo/comandos.md#integración-continua).

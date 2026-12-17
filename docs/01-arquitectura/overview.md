@@ -1,5 +1,7 @@
 # Arquitectura de DBDrawer
 
+La [arquitectura nativa](nativa.md) tiene su propio punto de entrada y ciclo de eventos. Aquí se describe la aplicación Tauri.
+
 - Elegir un espacio local o abrir un proyecto suelto.
 - Modelar tablas, claves y agrupaciones en un lienzo.
 - Escribir cuerpos SQL y ver sus dependencias estimadas.
@@ -60,6 +62,8 @@ src-tauri/
 tools/
   editor.mjs, build-editor.mjs, pdf.mjs, build-pdf.mjs
   release-version.mjs, update-manifest.mjs
+  native-release-version.mjs, native-update-manifest.mjs, release.test.mjs
+  windows.nsi, package-linux.sh, package-macos.sh, signer/
   program-export.test.mjs, pdf-layout.test.mjs, release-version.test.mjs, updates.test.mjs
 .github/workflows/desktop.yml
 ```

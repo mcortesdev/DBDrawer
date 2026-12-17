@@ -1,6 +1,26 @@
 # Stack y versiones
 
-`src-tauri/Cargo.toml` declara rangos, `Cargo.lock` fija las versiones que usa `--locked`. El paquete `dbdrawer` y `tauri.conf.json` indican 0.1.0 para desarrollo local. En GitHub Actions, [la versión del tag](../06-desarrollo/comandos.md#integración-continua) sustituye ese valor para cada plataforma. Rust usa edición 2024. La ventana `main` arranca a 1440 × 900, con mínimo 900 × 600.
+## Recursos gráficos del editor Rust
+
+Los archivos TTF se distribuyen en [native/assets/fonts](../../native/assets/fonts) e ingresan en el binario mediante `include_bytes!`. No se requiere instalarlos en el equipo. Conservar las licencias al distribuirlos.
+
+| Recurso | Uso | Licencia incluida |
+|---|---|---|
+| [Inter 4.1](https://github.com/rsms/inter/releases/tag/v4.1) | Regular y SemiBold en controles y títulos | [SIL OFL 1.1](../../native/assets/fonts/Inter-OFL.txt) |
+| [JetBrains Mono 2.304](https://github.com/JetBrains/JetBrainsMono/releases/tag/v2.304) | Código y tipos | [SIL OFL 1.1](../../native/assets/fonts/JetBrainsMono-OFL.txt) |
+| [lucide-static 0.468.0](https://www.npmjs.com/package/lucide-static/v/0.468.0) | Fuente de iconos de la interfaz | [ISC y atribución de Feather](../../native/assets/fonts/Lucide-LICENSE.txt) |
+
+El editor usa `ttf-parser` 0.25.1 (MIT o Apache-2.0) para medir los textos de las tarjetas y extraer las curvas de los iconos de Lucide en las [exportaciones del diagrama](nativa.md#lectura-del-diagrama).
+
+## Actualizador Rust
+
+El [actualizador nativo](nativa.md#actualizaciones-nativas) usa reqwest 0.13.5 con TLS del sistema en un hilo de trabajo, semver 1.0.28 para comparar versiones, minisign-verify 0.3.2 para autenticar el manifiesto y sha2 0.11.3 para el instalador. El firmador de publicación usa minisign 0.7.9 y su propio [Cargo.lock](../../tools/signer/Cargo.lock).
+
+## Aplicación Tauri
+
+El [editor nativo](nativa.md) usa Rust 2024, egui y eframe. Sus dependencias se fijan en el Cargo.lock raíz. Las versiones siguientes corresponden a Tauri.
+
+`src-tauri/Cargo.toml` declara rangos, `Cargo.lock` fija las versiones que usa `--locked`. El paquete `dbdrawer` y `tauri.conf.json` indican 0.1.0 para desarrollo local. La [versión del tag](../06-desarrollo/comandos.md#integración-continua) se aplica al paquete nativo. Rust usa edición 2024. La ventana `main` arranca a 1440 × 900, con mínimo 900 × 600.
 
 | Paquete | Versión resuelta | Uso |
 |---|---|---|

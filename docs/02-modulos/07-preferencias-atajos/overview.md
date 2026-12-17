@@ -36,11 +36,19 @@ Ajustes en la barra lateral o Ctrl + coma. Preferencias locales compartidas entr
 - **Modelo** Versión instalada, consulta en curso y último resultado con notas en memoria, compartidos con [Espacios de trabajo](../01-espacios-proyectos/overview.md#14-actualizaciones-de-escritorio). El panel muestra las notas desplegadas por defecto, antes de pulsar «Actualizar».
 - **Descripción** La consulta muestra el resultado en el panel. Buscar o posponer conserva el formulario sin guardar. «Guardar e instalar» espera las escrituras, valida los atajos y guarda las preferencias antes de [instalar](../../04-rutas-api/rutas-api.md#actualizaciones). Si falla la validación o el guardado, se puede corregir sin cerrar Configuración.
 
+### 7.5 Actualizaciones nativas
+
+- **Ruta** Inicio → Ver actualización o Configuración → Actualizaciones.
+- **Handler** `Drawer::open_updates` y `Updates::show` presentan la versión y las notas. El diálogo guarda las preferencias antes de llamar a `start_install`.
+- **Modelo** `Updates` conserva en memoria el estado de consulta, los datos de la versión y el progreso.
+- **Descripción** [El actualizador Rust](../../01-arquitectura/nativa.md#actualizaciones-nativas) comprueba el manifiesto y la descarga antes de instalar.
+
 ## Cómo extender
 
 1. Registra el valor inicial, lectura, control y aplicación de cada ajuste en `main.js`.
 2. Añade cada acción a `defaultKeys` y al despachador. Si carece de botón, define etiqueta, icono y ejecución como `image`.
 3. Prueba conflictos con Ctrl + F y Escape, reinicio, perfil anterior y edición dentro de Monaco.
+4. Al añadir una plataforma, sincroniza `package`, el instalador, la matriz de Actions, el generador de manifiesto y las pruebas de distribución.
 
 ## Archivos clave
 
@@ -50,4 +58,6 @@ src/updates.js
 src/main.js
 src/index.html
 src/styles.css
+native/src/settings.rs
+native/src/updates.rs
 ```

@@ -1,0 +1,360 @@
+{
+  "name": "tienda_online",
+  "engine": "PostgreSQL",
+  "tables": [
+    {
+      "id": "7a46fe57-d568-4162-b4fa-e28f072c084b",
+      "name": "clientes",
+      "x": 0,
+      "y": 0,
+      "color": "#5ddbbb",
+      "cols": [
+        {
+          "id": "0ab302cd-e961-4775-bf4c-49c9316325c2",
+          "name": "id",
+          "type": "int",
+          "pk": true,
+          "required": true
+        },
+        {
+          "id": "61578bce-9bc3-4399-8882-fc85d83a01df",
+          "name": "nombre",
+          "type": "varchar(100)",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "30d02c1b-032e-4d2b-ae2f-4f9e5e96b4bc",
+          "name": "correo",
+          "type": "varchar(150)",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "04b018fb-04a9-4251-af37-856dfe82b2c3",
+          "name": "telefono",
+          "type": "varchar(20)",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "81c660d3-8333-4886-a7d1-04a2f55180bf",
+          "name": "registro",
+          "type": "date",
+          "pk": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "6badf1c5-e63f-4989-b67b-1c7990c6b590",
+      "name": "pedidos",
+      "x": 354,
+      "y": 0,
+      "color": "#639eff",
+      "cols": [
+        {
+          "id": "08e21b69-1b2a-456b-aa18-396bc4f693de",
+          "name": "id",
+          "type": "int",
+          "pk": true,
+          "required": true
+        },
+        {
+          "id": "4340b181-a7e0-4397-bed1-7e4f76360008",
+          "name": "cliente_id",
+          "type": "int",
+          "pk": false,
+          "required": true
+        },
+        {
+          "id": "73137852-1bce-41b3-abaa-dfbded52e686",
+          "name": "fecha",
+          "type": "date",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "b3f5bd56-5a49-4a8a-a581-f185b50519de",
+          "name": "estado",
+          "type": "varchar(30)",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "eada7dd7-bb2d-4f53-89a4-8adc848a0e6a",
+          "name": "total",
+          "type": "decimal(10,2)",
+          "pk": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "000a7663-ac4a-41d0-804d-df735750c47c",
+      "name": "categorias",
+      "x": 708,
+      "y": 0,
+      "color": "#bb8aff",
+      "cols": [
+        {
+          "id": "6b9d5848-12b3-4ccc-9170-a33de8b2b73b",
+          "name": "id",
+          "type": "int",
+          "pk": true,
+          "required": true
+        },
+        {
+          "id": "c3bc5861-65b3-46fd-a69d-e03a22c02735",
+          "name": "nombre",
+          "type": "varchar(80)",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "6a97c11e-8020-431e-829e-3c53a628a337",
+          "name": "descripcion",
+          "type": "text",
+          "pk": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "970acbe1-96d6-42ec-a69a-51da515a8e08",
+      "name": "direcciones",
+      "x": 0,
+      "y": 270,
+      "color": "#f6b460",
+      "cols": [
+        {
+          "id": "b6e3de93-c9b9-4bd0-bf75-9611e8f4cf2b",
+          "name": "id",
+          "type": "int",
+          "pk": true,
+          "required": true
+        },
+        {
+          "id": "67ea5431-a47b-4504-b62a-43d99476e983",
+          "name": "cliente_id",
+          "type": "int",
+          "pk": false,
+          "required": true
+        },
+        {
+          "id": "949983ee-5c36-4861-b4bf-ddbfaba33099",
+          "name": "calle",
+          "type": "varchar(150)",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "92a04026-b2bf-453d-8052-481fa794c18c",
+          "name": "ciudad",
+          "type": "varchar(80)",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "76df1ef0-de72-4c77-9e93-45c0232f3853",
+          "name": "codigo_postal",
+          "type": "varchar(10)",
+          "pk": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "6e61ecec-fb31-40c8-b85c-bbcb58f69575",
+      "name": "detalle_pedido",
+      "x": 354,
+      "y": 270,
+      "color": "#f27d9b",
+      "cols": [
+        {
+          "id": "fc0a6852-5dc6-4de3-ab54-623740a85431",
+          "name": "id",
+          "type": "int",
+          "pk": true,
+          "required": true
+        },
+        {
+          "id": "5ee57a56-e2f0-4756-9bcf-adda1e9e7249",
+          "name": "pedido_id",
+          "type": "int",
+          "pk": false,
+          "required": true
+        },
+        {
+          "id": "ac1a55fb-4f16-44d0-b1b2-0569fe114ccf",
+          "name": "producto_id",
+          "type": "int",
+          "pk": false,
+          "required": true
+        },
+        {
+          "id": "a138bd62-b0d8-4616-a160-1be5e827538e",
+          "name": "cantidad",
+          "type": "int",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "e9571ee7-476e-44da-8f57-541df54ef83f",
+          "name": "precio",
+          "type": "decimal(10,2)",
+          "pk": false,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "b0035eae-fbbf-4fb2-9413-51bb0dad25e4",
+      "name": "productos",
+      "x": 708,
+      "y": 270,
+      "color": "#57d2f3",
+      "cols": [
+        {
+          "id": "8398a319-e912-4ed8-9bf7-c9157b90df1a",
+          "name": "id",
+          "type": "int",
+          "pk": true,
+          "required": true
+        },
+        {
+          "id": "e400caca-94ab-4eb3-aedf-1771f84285fb",
+          "name": "categoria_id",
+          "type": "int",
+          "pk": false,
+          "required": true
+        },
+        {
+          "id": "d7a97cca-c78d-457c-9678-627ea7f0d3b8",
+          "name": "nombre",
+          "type": "varchar(120)",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "073d168a-9094-4648-9c00-d17dc64952b2",
+          "name": "precio",
+          "type": "decimal(10,2)",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "773095cb-c7e3-48ba-b92d-847061b2b4ae",
+          "name": "stock",
+          "type": "int",
+          "pk": false,
+          "required": false
+        },
+        {
+          "id": "ec796cc0-0e1e-4429-ac8c-052c9ccb010f",
+          "name": "activo",
+          "type": "boolean",
+          "pk": false,
+          "required": false
+        }
+      ]
+    }
+  ],
+  "refs": [
+    {
+      "id": "fa9516d4-9979-41f5-baf7-6fd070bba490",
+      "from": "4340b181-a7e0-4397-bed1-7e4f76360008",
+      "to": "0ab302cd-e961-4775-bf4c-49c9316325c2"
+    },
+    {
+      "id": "4071ec5a-c19c-4de4-b1c2-dfa0b6dff270",
+      "from": "67ea5431-a47b-4504-b62a-43d99476e983",
+      "to": "0ab302cd-e961-4775-bf4c-49c9316325c2"
+    },
+    {
+      "id": "26c27a34-e363-4054-ba08-0d09269c062a",
+      "from": "5ee57a56-e2f0-4756-9bcf-adda1e9e7249",
+      "to": "08e21b69-1b2a-456b-aa18-396bc4f693de"
+    },
+    {
+      "id": "c4803532-542d-430f-b215-6e09096a3447",
+      "from": "ac1a55fb-4f16-44d0-b1b2-0569fe114ccf",
+      "to": "8398a319-e912-4ed8-9bf7-c9157b90df1a"
+    },
+    {
+      "id": "0a57193e-3474-4de5-a45b-269522ee52cf",
+      "from": "e400caca-94ab-4eb3-aedf-1771f84285fb",
+      "to": "6b9d5848-12b3-4ccc-9170-a33de8b2b73b"
+    }
+  ],
+  "groups": [
+    {
+      "id": "123aada7-302a-41dd-ae3a-15466fff2c18",
+      "name": "Clientes",
+      "color": "#5ddbbb",
+      "members": [
+        "7a46fe57-d568-4162-b4fa-e28f072c084b",
+        "970acbe1-96d6-42ec-a69a-51da515a8e08"
+      ]
+    },
+    {
+      "id": "e1e6b236-cba5-423b-b3aa-b0ffa1dabe9d",
+      "name": "Ventas",
+      "color": "#639eff",
+      "members": [
+        "6badf1c5-e63f-4989-b67b-1c7990c6b590",
+        "6e61ecec-fb31-40c8-b85c-bbcb58f69575"
+      ]
+    },
+    {
+      "id": "78d450f4-2236-439c-bd64-ef712f7b4197",
+      "name": "Catálogo",
+      "color": "#bb8aff",
+      "members": [
+        "000a7663-ac4a-41d0-804d-df735750c47c",
+        "b0035eae-fbbf-4fb2-9413-51bb0dad25e4"
+      ]
+    }
+  ],
+  "programs": [
+    {
+      "kind": "procedure",
+      "name": "sp_cambiar_ciudad",
+      "description": "Actualiza la ciudad de una dirección de envío.",
+      "parameters": "p_direccion int, p_ciudad varchar(80)",
+      "code": "BEGIN\n  UPDATE direcciones\n  SET ciudad = p_ciudad\n  WHERE id = p_direccion;\nEND;",
+      "id": "eea8efa5-1098-4e8b-95af-c4fcb61914c2",
+      "enabled": true,
+      "x": 0,
+      "y": 610
+    },
+    {
+      "kind": "function",
+      "name": "fn_total_pedido",
+      "description": "Suma el importe de las líneas del pedido.",
+      "parameters": "p_pedido int",
+      "returns": "decimal(10,2)",
+      "code": "BEGIN\n  RETURN (\n    SELECT COALESCE(SUM(cantidad * precio), 0)\n    FROM detalle_pedido\n    WHERE pedido_id = p_pedido\n  );\nEND;",
+      "id": "c3970540-3e8d-4329-a126-6a628e1b2c76",
+      "enabled": true,
+      "x": 354,
+      "y": 610
+    },
+    {
+      "kind": "trigger",
+      "name": "trg_validar_stock",
+      "description": "Impide guardar existencias negativas.",
+      "tableId": "b0035eae-fbbf-4fb2-9413-51bb0dad25e4",
+      "timing": "BEFORE",
+      "events": [
+        "INSERT",
+        "UPDATE"
+      ],
+      "code": "BEGIN\n  IF NEW.stock < 0 THEN\n    RAISE EXCEPTION 'El stock no puede ser negativo';\n  END IF;\n  RETURN NEW;\nEND;",
+      "id": "df461bf2-7cde-4080-a130-f6c9bbb858ff",
+      "enabled": true,
+      "x": 708,
+      "y": 610
+    }
+  ]
+}

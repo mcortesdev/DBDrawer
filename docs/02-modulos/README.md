@@ -1,5 +1,9 @@
 # Módulos funcionales
 
+Consulta el [mapa de módulos en Rust](../01-arquitectura/nativa.md) para localizar las funciones equivalentes en el editor nativo.
+
+El apartado de preferencias incluye el [actualizador nativo](07-preferencias-atajos/overview.md#75-actualizaciones-nativas).
+
 ```text
 DBDrawer
 ├── Documento
